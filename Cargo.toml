@@ -18,8 +18,8 @@ arrow-buffer = "59.2.0"
 arrow-schema = "59.2.0"
 blake3 = "1"
 libc = "0.2"
-mechcore-document = { git = "https://github.com/qbisi/mechcore", rev = "30eaeb0b3092767bd58626e00ab7d4fa079ef0de" }
-mechcore-mcfr = { git = "https://github.com/qbisi/mechcore", rev = "30eaeb0b3092767bd58626e00ab7d4fa079ef0de" }
+mechcore-document = { git = "https://github.com/qbisi/mechcore", rev = "ad5e56108" }
+mechcore-mcfr = { git = "https://github.com/qbisi/mechcore", rev = "ad5e56108", features = ["archive"] }
 mechcore-protocol = { path = "crates/protocol" }
 parquet = { version = "59.2.0", default-features = false, features = ["arrow", "zstd"] }
 serde = { version = "1", features = ["derive"] }

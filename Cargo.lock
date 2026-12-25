@@ -538,7 +538,6 @@ dependencies = [
 [[package]]
 name = "mechcore-document"
 version = "0.1.0"
-source = "git+https://github.com/qbisi/mechcore?rev=30eaeb0b3092767bd58626e00ab7d4fa079ef0de#30eaeb0b3092767bd58626e00ab7d4fa079ef0de"
 dependencies = [
  "blake3",
  "quick-xml",
@@ -550,7 +549,6 @@ dependencies = [
 [[package]]
 name = "mechcore-mcfr"
 version = "0.1.0"
-source = "git+https://github.com/qbisi/mechcore?rev=30eaeb0b3092767bd58626e00ab7d4fa079ef0de#30eaeb0b3092767bd58626e00ab7d4fa079ef0de"
 dependencies = [
  "arrow-array",
  "arrow-buffer",
@@ -1245,7 +1243,7 @@ dependencies = [
  "memchr",
  "nix",
  "typed-path",
- "windows-sys 0.101.0",
+ "windows-sys 0.61.2",
  "zeroize",
 ]
 
