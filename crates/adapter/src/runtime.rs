@@ -179,7 +179,7 @@ extern "C" fn load_runtime_on_main(context: *mut c_void) {
     }
     invocation.result = Some(Runtime::load(invocation.api).map(|runtime| {
         let mut runtime = Box::new(runtime);
-        capture::initialize(&mut runtime);
+        crate::benchmark::initialize(&mut runtime);
         runtime
     }));
 }
@@ -352,7 +352,7 @@ fn load_runtime_on_main_thread(api: Api) -> Result<Box<Runtime>, RuntimeError> {
         let _thread = api.attach()?;
         invocation.result = Some(Runtime::load(api).map(|runtime| {
             let mut runtime = Box::new(runtime);
-            capture::initialize(&mut runtime);
+            crate::benchmark::initialize(&mut runtime);
             runtime
         }));
     }
@@ -425,6 +425,7 @@ fn run() -> Result<(), RuntimeError> {
     let mut runtime = load_runtime_on_main_thread(api)?;
     let linger = linger()?;
     let identity = GameIdentity {
+        mode: crate::benchmark::mode(),
         adapter: adapter_digest()?,
         headless: crate::headless::without_graphics(),
         offline: crate::offline::sandboxed(),
@@ -567,6 +568,15 @@ fn serve(runtime: &mut Runtime, shared: &Shared, waiting: &Waiting, writer: Opti
     let request = &waiting.request;
     answer(writer, &Started::current(request.id));
     let response = match request.operation {
+        Operation::RecordReplayRound | Operation::RecordWatchReplay
+            if crate::benchmark::mode() != "capture" =>
+        {
+            Response::failure(
+                request.id,
+                "invalid_state",
+                "recording disabled in timing session",
+            )
+        }
         Operation::RecordReplayRound => execute_replay_recording_series(runtime, request),
         Operation::RecordWatchReplay => execute_watch_replay_series(runtime, request),
         Operation::Tournament => crate::tournament::execute(runtime, request),
@@ -847,7 +857,8 @@ fn admit(id: ConnectionId, request: Request, shared: &Shared) {
             }
             answer(writer.as_ref(), &Response::success(request.id, status));
         }
-        Operation::RecordReplayRound
+        Operation::BenchmarkReplayRound
+        | Operation::RecordReplayRound
         | Operation::RecordWatchReplay
         | Operation::Tournament
         | Operation::QuitMatch => {
@@ -2154,6 +2165,7 @@ mod tests {
         let listener = bind_listener(&path).unwrap();
         let shared = shared();
         let identity = GameIdentity {
+            mode: crate::benchmark::mode(),
             adapter: "ab".into(),
             headless: true,
             offline: true,

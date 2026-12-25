@@ -17,7 +17,7 @@ use std::path::PathBuf;
 /// A running game keeps the Adapter it was started with, so a rebuilt Adapter
 /// and a running game can differ. Naming the contract is what turns that into
 /// one clear refusal at connect time instead of a desynchronised stream.
-pub const PROTOCOL: &str = "mechcore.adapter.v17";
+pub const PROTOCOL: &str = "mechcore.adapter.v18";
 pub const DEFAULT_WATCH_SCENE_WAIT_SECONDS: u64 = 15 * 60;
 pub const DEFAULT_WATCH_ENTRY_TIMEOUT_SECONDS: u64 = 30;
 pub const MAX_WATCH_SCENE_WAIT_SECONDS: u64 = 24 * 60 * 60;
@@ -39,6 +39,7 @@ pub const DEFAULT_LEVEL: u8 = 1;
 #[serde(rename_all = "snake_case")]
 pub enum Operation {
     Status,
+    BenchmarkReplayRound,
     RecordReplayRound,
     RecordWatchReplay,
     Tournament,
@@ -47,8 +48,9 @@ pub enum Operation {
 }
 
 impl Operation {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Status,
+        Self::BenchmarkReplayRound,
         Self::RecordReplayRound,
         Self::RecordWatchReplay,
         Self::Tournament,
@@ -60,6 +62,7 @@ impl Operation {
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Status => "status",
+            Self::BenchmarkReplayRound => "benchmark_replay_round",
             Self::RecordReplayRound => "record_replay_round",
             Self::RecordWatchReplay => "record_watch_replay",
             Self::Tournament => "tournament",
@@ -73,7 +76,8 @@ impl Operation {
     pub const fn admission(self) -> Admission {
         match self {
             Self::Status | Self::QuitGame => Admission::Immediate,
-            Self::RecordReplayRound
+            Self::BenchmarkReplayRound
+            | Self::RecordReplayRound
             | Self::RecordWatchReplay
             | Self::Tournament
             | Self::QuitMatch => Admission::Turn,
@@ -136,6 +140,7 @@ impl Hello {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GameIdentity {
+    pub mode: String,
     /// BLAKE3 of the Adapter library the game loaded, in hex. A game keeps the
     /// Adapter it started with, so this is what tells a rebuilt one apart.
     pub adapter: String,
@@ -422,6 +427,7 @@ mod tests {
             Operation::ALL.map(Operation::as_str),
             [
                 "status",
+                "benchmark_replay_round",
                 "record_replay_round",
                 "record_watch_replay",
                 "tournament",
@@ -454,6 +460,7 @@ mod tests {
     fn hello_names_the_contract_and_the_game() {
         assert_eq!(
             serde_json::to_value(Hello::current(GameIdentity {
+                mode: "capture".into(),
                 adapter: "ab".into(),
                 headless: true,
                 offline: true,
@@ -462,16 +469,17 @@ mod tests {
             .unwrap(),
             serde_json::json!({
                 "kind": "hello",
-                "protocol": "mechcore.adapter.v17",
+                "protocol": "mechcore.adapter.v18",
                 "capabilities": [
                     "status",
+                    "benchmark_replay_round",
                     "record_replay_round",
                     "record_watch_replay",
                     "tournament",
                     "quit_match",
                     "quit_game",
                 ],
-                "game": {"adapter": "ab", "headless": true, "offline": true, "linger_seconds": 30},
+                "game": {"mode":"capture","adapter": "ab", "headless": true, "offline": true, "linger_seconds": 30},
             })
         );
     }
@@ -482,14 +490,14 @@ mod tests {
             serde_json::to_value(Claim::current(DEFAULT_LEVEL, "corpus")).unwrap(),
             serde_json::json!({
                 "kind": "claim",
-                "protocol": "mechcore.adapter.v17",
+                "protocol": "mechcore.adapter.v18",
                 "level": 1,
                 "client": "corpus",
             })
         );
         assert_eq!(
             serde_json::to_value(Leaving::current()).unwrap(),
-            serde_json::json!({"kind": "leaving", "protocol": "mechcore.adapter.v17"})
+            serde_json::json!({"kind": "leaving", "protocol": "mechcore.adapter.v18"})
         );
         // A claim that carries anything else is not this message.
         assert!(

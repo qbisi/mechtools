@@ -119,7 +119,7 @@ Messages are UTF-8 JSON, one object per line, with a maximum encoded size of
 1 MiB. A new connection speaks first, and says who it is and what it is worth:
 
 ```json
-{"kind":"claim","protocol":"mechcore.adapter.v17","level":1,"client":"mechcore-divergence"}
+{"kind":"claim","protocol":"mechcore.adapter.v18","level":1,"client":"mechcore-divergence"}
 ```
 
 `client` names whose requests these are, and is what turns are shared out by:
@@ -137,17 +137,17 @@ Every claim receives:
 ```json
 {
   "kind": "hello",
-  "protocol": "mechcore.adapter.v17",
+  "protocol": "mechcore.adapter.v18",
   "capabilities": [
     "status",
-    "record_replay_round",
+    "benchmark_replay_round", "record_replay_round",
     "record_watch_replay",
     "tournament",
     "quit_match",
     "quit_game"
   ],
   "game": {
-    "adapter": "9f2c…",
+    "mode": "capture", "adapter": "9f2c…",
     "headless": true,
     "offline": true,
     "linger_seconds": 30
@@ -212,7 +212,7 @@ the operation:
   `status` returns what the game last answered, read at least once a second
   while it is free and after every turn, together with the current `queue`
   snapshot: asking the game itself would wait for somebody else's turn to end.
-- **In its turn.** `record_replay_round`, `record_watch_replay`, `tournament`,
+- **In its turn.** `benchmark_replay_round`, `record_replay_round`, `record_watch_replay`, `tournament`,
   and `quit_match` wait in line. Recordings start and end at the main menu;
   tournament requests use the online proxies without entering a match;
   `quit_match` exits an active replay or spectated match for manual recovery.
@@ -291,6 +291,24 @@ than in a turn ([Turns](#turns)): the running request is abandoned, every
 waiting one is answered `game_stopped`, any match is left, and Unity
 application shutdown is invoked from the main menu. The adapter confirms the
 request; the session additionally waits for the Adapter to disconnect.
+
+### benchmark_replay_round
+
+A headless offline launch selects one immutable instrumentation mode through
+`MECHTOOLS_GAME_MODE`. The default `capture` installs the recorder. Both
+`bare` and `benchmark` skip recorder initialization and refuse capture.
+The request contains an absolute `grbr` path, positive `round` and the matching
+`mode`. One turn executes one fresh fast replay. Both timing modes return
+`call_ns` around StartFastBattleSimulation and optional process `call_cpu_ns`.
+Bare has no combat hooks or outcome checks.
+
+Benchmark returns time from call entry to FightingState.Enter return
+(`prepare_ns`), from there to CalculateResult entry (`combat_ns`), and
+through CalculateResult return (`result_ns`). Their sum is `total_ns`.
+This includes native exit and match bookkeeping in the combat interval.
+The final clock comes from TickRecord, in units of 100 per logical tick
+on build 2409. The endpoint also returns the two reactor damages derived
+from standing scores. No per-tick samples, recordings or probes are produced.
 
 ### record_replay_round
 

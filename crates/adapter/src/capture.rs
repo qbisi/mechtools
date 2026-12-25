@@ -1248,7 +1248,7 @@ fn validate_checker_availability(probes: Probes, metadata: &Metadata) -> Result<
 
 /// The match capture reads: the client's, or else the one the current fight
 /// belongs to, which is how a headless `FastSimulationMatch` is reached.
-fn capture_match(runtime: &Runtime) -> *mut Object {
+pub(crate) fn capture_match(runtime: &Runtime) -> *mut Object {
     let current = runtime.current_match();
     if !current.is_null() {
         return current;

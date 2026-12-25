@@ -117,7 +117,9 @@ impl Session {
             "game adapter is not connected; acquire the game with launch or attach".to_owned()
         })?;
         let request_timeout = match operation {
-            Operation::RecordReplayRound => Duration::from_secs(330),
+            Operation::BenchmarkReplayRound | Operation::RecordReplayRound => {
+                Duration::from_secs(330)
+            }
             Operation::RecordWatchReplay => {
                 let scene = arguments
                     .get("wait_for_scene_seconds")

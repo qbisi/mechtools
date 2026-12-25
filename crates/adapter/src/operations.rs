@@ -162,6 +162,30 @@ impl From<Il2CppError> for OperationError {
 fn execute_inner(runtime: &mut Runtime, request: &Request) -> Result<Value, OperationError> {
     match request.operation {
         Operation::Status => Ok(status(runtime)),
+        Operation::BenchmarkReplayRound => {
+            #[derive(serde::Deserialize)]
+            #[serde(deny_unknown_fields)]
+            struct Sample {
+                grbr: PathBuf,
+                round: i32,
+                mode: String,
+            }
+            let s: Sample = serde_json::from_value(request.arguments.clone())
+                .map_err(|e| OperationError::InvalidArguments(e.to_string()))?;
+            if !s.grbr.is_absolute()
+                || s.grbr.extension().is_none_or(|x| x != "grbr")
+                || s.round < 1
+                || !matches!(s.mode.as_str(), "bare" | "benchmark")
+                || s.mode != crate::benchmark::mode()
+                || !crate::headless::without_graphics()
+                || !crate::offline::sandboxed()
+            {
+                return Err(OperationError::InvalidArguments(
+                    "expected matching offline headless timing mode and absolute GRBR round".into(),
+                ));
+            }
+            fight_replay_inner(runtime, &s.grbr, s.round)
+        }
         Operation::RecordReplayRound => Err(OperationError::InvalidState(
             "record_replay_round requires the runtime capture coordinator".into(),
         )),
@@ -784,16 +808,20 @@ fn fight_replay_inner(runtime: &Runtime, path: &Path, round: i32) -> Result<Valu
     let saved_fight = api.field_value::<bool>(extra, fast_fight)?;
     let saved_view = api.field_value::<bool>(extra, battle_view)?;
     let client_utility = api.class("GRClient.dll", "GameRiver.Client", "MatchUtility")?;
+    let timing = crate::benchmark::begin(runtime, round).map_err(OperationError::InvalidState)?;
     let fought = api.invoke_static(
         client_utility,
         "StartFastBattleSimulation",
         &mut [object_argument(setting)],
     );
+    let sample = crate::benchmark::finish(timing);
     Api::set_field_value(extra, fast_battle, saved_battle)?;
     Api::set_field_value(extra, fast_fight, saved_fight)?;
     Api::set_field_value(extra, battle_view, saved_view)?;
     fought?;
-    Ok(json!({"fought": true, "round": round}))
+    sample
+        .unwrap_or_else(|| Ok(json!({"fought": true, "round": round})))
+        .map_err(OperationError::InvalidState)
 }
 
 /// The `BattleSetting` `PlayReplayCommand.StartReplay` builds for a replay:

@@ -214,3 +214,38 @@ and 5 means `failed`.
 ## Unresolved
 
 None.
+
+## Single-fight timing
+
+Run `cargo build --release` in both checkouts. The script uses the standard
+Mechcore binary and the locally built Mechtools CLI and sibling Adapter.
+From the Mechtools checkout, choose a fresh output directory.
+
+```sh
+uv run --no-project scripts/benchmark.py --core ~/mechcore/target/release/mechcore \
+  --pack ~/mechcore/packs/mechabellum --output /tmp/fight-pilot-p4 \
+  --parallel 4 --warmup 3 --repeat 20 \
+  ~/mechpacks/tests/mechabellum/corpus/67158166-r5.yaml
+```
+
+`--parallel N` sets the worker limit of a single resident `mechcore rpc`
+process (default 1). Only one request is in flight. For each pinned game
+fight, the script prepares an empty-action State using RPC convert. It
+supports current-round area releases and rejects other skill shapes.
+Qualification compares the full game and simulator Layout recordings with
+the pin. Each measured RPC simulate request uses the default outcome and
+checks the final tick and both reactor damages. Repeated outcomes must match.
+
+The report divides median native time from StartFastBattleSimulation entry
+through CalculateResult return by median RPC round trip. RPC timing starts
+at the write of the encoded request and ends on reading the full reply.
+It includes server-side State projection and transport. Native phase times
+are reported separately in summary.json. Negative pairs in samples.jsonl
+are warmups. The manifest records the effective thread limit and pack.
+
+Add `--calibrate` to record benchmark, bare, benchmark blocks separately.
+A single prepared replay can also be timed with
+`MECHTOOLS_GAME_MODE=bare target/release/mechtools benchmark-game /absolute/file.grbr --round 5`
+or with mode `benchmark`. Switching modes may retire an idle managed game.
+Use `target/release/mechtools game start --level 0` to return to recording
+before the timing session expires.

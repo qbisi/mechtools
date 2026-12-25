@@ -51,9 +51,38 @@ fn main() -> ExitCode {
     ExitCode::from(2)
 }
 
-fn dispatch(command: &str, arguments: Args) -> Option<Outcome> {
+fn dispatch(command: &str, mut arguments: Args) -> Option<Outcome> {
     Some(match command {
         "game" => game::run(arguments),
+        "benchmark-game" => (|| {
+            let mode = std::env::var("MECHTOOLS_GAME_MODE")
+                .map_err(|_| cli::Failure::usage("set MECHTOOLS_GAME_MODE to bare or benchmark"))?;
+            if !matches!(mode.as_str(), "bare" | "benchmark") {
+                return Err(cli::Failure::usage("invalid timing mode"));
+            }
+            let round = arguments
+                .parsed::<i32>("--round", "round")?
+                .ok_or_else(|| cli::Failure::usage("missing round"))?;
+            let path = arguments
+                .path("GRBR")?
+                .canonicalize()
+                .map_err(|e| cli::Failure::failed(e.to_string()))?;
+            arguments.finish()?;
+            let (_, result) = game::with_session(
+                acquire::Mode::Launch(game::JOB_LAUNCH),
+                0,
+                async |session| {
+                    session
+                        .adapter_request(
+                            mechcore_protocol::Operation::BenchmarkReplayRound,
+                            serde_json::json!({"grbr":path,"round":round,"mode":mode}),
+                        )
+                        .await
+                },
+            )?;
+            println!("{}", result.map_err(cli::Failure::failed)?);
+            Ok(cli::Verdict::Yes)
+        })(),
         "capture" => capture::run(arguments),
         "probe" => probe::run(arguments),
         "fixtures" => fixtures::run(arguments),

@@ -9,6 +9,7 @@
     allow(dead_code, unused_imports)
 )]
 
+mod benchmark;
 mod capture;
 mod control;
 mod exp_range;

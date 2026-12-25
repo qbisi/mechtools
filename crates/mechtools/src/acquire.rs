@@ -387,6 +387,9 @@ fn unfit(game: Option<&GameIdentity>, how: Launch) -> Result<Option<String>, Box
     let Some(game) = game.filter(|game| game.linger_seconds.is_some()) else {
         return Ok(None);
     };
+    if game.mode != std::env::var("MECHTOOLS_GAME_MODE").unwrap_or_else(|_| "capture".into()) {
+        return Ok(Some("different instrumentation mode".into()));
+    }
     if game.adapter != adapter_digest(&adapter_dylib()?)? {
         return Ok(Some(
             "it runs an Adapter other than the one installed with this executable".into(),
