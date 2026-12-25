@@ -1,0 +1,7 @@
+/target/
+/.venv/
+/.cargo/config.toml
+/work/
+**/__pycache__/
+*.pyc
+.DS_Store

@@ -1,0 +1,12 @@
+{
+  "name": "mechtools",
+  "displayName": "MechTools",
+  "description": "Private Mechabellum alignment toolkit: local decompilation, live-game Adapter capture, pack/asset building, replay corpus management, and game version upgrade skills.",
+  "version": "0.1.0",
+  "repository": "https://github.com/qbisi/mechtools",
+  "suggestedPrompts": [
+    "Run mct doctor and check whether knowledge/rules matches the active pack version",
+    "Decompile and inspect a Mechabellum combat method using the decomp skill",
+    "Plan a game version upgrade across mechtools, mechcore, and mechpacks"
+  ]
+}

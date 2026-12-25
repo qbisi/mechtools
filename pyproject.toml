@@ -1,0 +1,21 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mechtools"
+version = "0.1.0"
+description = "Private Mechabellum alignment toolkit, decompilation/pack/corpus CLI (`mct`), and Agent skill bundle."
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+assets = ["UnityPy==1.25.3", "pillow"]
+font = ["UnityPy==1.25.3", "fonttools", "brotli"]
+render = ["UnityPy==1.25.3", "pillow", "numpy"]
+
+[project.scripts]
+mct = "mct.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["python/mct"]

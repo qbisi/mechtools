@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  python-and-skills:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Checkout mechpacks for terminology check
+        uses: actions/checkout@v4
+        with:
+          repository: qbisi/mechpacks
+          path: _mechpacks
+
+      - name: Validate plugin.json and knowledge/GAME_VERSION
+        run: |
+          python3 -c '
+          import json, pathlib, re
+          manifest = json.loads(pathlib.Path("plugin.json").read_text(encoding="utf-8"))
+          assert manifest["name"] == "mechtools"
+          ver = pathlib.Path("knowledge/GAME_VERSION").read_text(encoding="utf-8").strip()
+          assert re.fullmatch(r"[0-9]+(\.[0-9]+)+", ver), f"bad version: {ver!r}"
+          '
+
+      - name: Run Python unit tests
+        env:
+          PYTHONPATH: python
+        run: python3 -m unittest discover -s python/tests -v
+
+      - name: Check skills links and CLI commands
+        env:
+          PYTHONPATH: python
+        run: python3 -m mct.cli check skills
+
+      - name: Verify knowledge/terminology against mechpacks
+        env:
+          PYTHONPATH: python
+          MECHTOOLS_DATA_ROOT: ${{ github.workspace }}/_mechpacks
+        run: python3 -m mct.cli pack rules --check
+
+  rust:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: qbisi/mechpacks
+          path: _mechpacks
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run Rust tests
+        env:
+          MECHCORE_PACK: ${{ github.workspace }}/_mechpacks/packs/mechabellum
+        run: cargo test --workspace

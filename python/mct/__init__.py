@@ -1,0 +1,1 @@
+"""mechtools Python package (`mct`)."""
