@@ -148,8 +148,11 @@ def _run_preview(argv: list[str]) -> int:
     script = env.tools_root() / "python" / "mct" / "assets" / "preview_3d.mjs"
     cmd = ["node", str(script), *argv]
     child_env = _child_env()
-    child_env["MECHBENCH_REPO"] = str(env.mechbench_repo())
-    child_env.setdefault("MECHTOOLS_PLAYER_OUT", str(env.default_player_out()))
+    # Node handles usage and invalid arguments before loading the catalog.
+    if len(argv) == 1 and not argv[0].startswith("-") and "MECHCORE_DATA_ROOT" in child_env:
+        child_env["MECHBENCH_REPO"] = str(env.mechbench_repo())
+        if not child_env.get("MECHTOOLS_PLAYER_OUT"):
+            child_env["MECHTOOLS_PLAYER_OUT"] = str(env.default_player_out())
     return subprocess.run(cmd, env=child_env, check=False).returncode
 
 
