@@ -52,11 +52,7 @@ fn one(verb: &str, mut arguments: Args) -> Outcome {
                      and it lingers for 30 s after each client leaves",
                 ));
             }
-            let match_only = if verb == "stop" {
-                arguments.flag("--match")?
-            } else {
-                false
-            };
+            let match_only = verb == "stop" && arguments.flag("--match")?;
             arguments.finish()?;
             let (_, answer) = with_session(Mode::Attach, level, async |session| match verb {
                 "status" => session.refresh_status().await.map_err(Failure::refused),

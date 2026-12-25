@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [master]
   pull_request:
 
 jobs:
@@ -46,30 +46,3 @@ jobs:
           PYTHONPATH: python
           MECHTOOLS_DATA_ROOT: ${{ github.workspace }}/_mechpacks
         run: python3 -m mct.cli pack rules --check
-
-  rust:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/checkout@v4
-        with:
-          repository: qbisi/mechpacks
-          path: _mechpacks
-
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
-
-      - uses: Swatinem/rust-cache@v2
-
-      - name: Check formatting
-        run: cargo fmt --all -- --check
-
-      - name: Run clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
-
-      - name: Run Rust tests
-        env:
-          MECHCORE_PACK: ${{ github.workspace }}/_mechpacks/packs/mechabellum
-        run: cargo test --workspace

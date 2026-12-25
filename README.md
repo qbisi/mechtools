@@ -65,5 +65,5 @@ mct gc --execute --scratch --debug-target --fixtures    # 清理临时产物、d
 
 - `mct rules status` / `mct rules list` / `mct rules grep <pattern>` / `mct rules show <topic>` 支持在任意工作区检索规则，并在 `knowledge/GAME_VERSION` 落后于目标 pack 时自动输出 `STALE` 告警。
 - **双轨 Tag**：
-  - `tools-v<semver>`：工具与预编译二进制发版（触发 `.github/workflows/release.yml`）；
+  - `tools-v<semver>`：工具与预编译二进制发版（本机运行 `scripts/release.sh tools-v<semver>` 上传 macOS arm64 预编译包）；
   - `game-v<GAME_VERSION>`：游戏版本对齐完 `knowledge/` 后的快照标签（不触发 Rust 编译），与 `mechpacks` 的 `mechabellum-v<GAME_VERSION>` 一一对应。
