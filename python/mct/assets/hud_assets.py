@@ -1,4 +1,4 @@
-"""Extract native HUD text and sprites for the offline player (`apps/mechbench/web/public/player/`).
+"""Extract native HUD text and sprites for the offline player (`<work_root>/player/<GAME_VERSION>/`).
 
     mct assets hud [--check] [--out DIR]
     mct assets hud --only officers [--check] [--out DIR]
@@ -261,7 +261,7 @@ def arguments(parser) -> None:
         dest="output_dir",
         type=Path,
         default=None,
-        help="output directory (defaults to <data_root>/apps/mechbench/web/public/player)",
+        help="output directory (defaults to <work_root>/player/<GAME_VERSION>)",
     )
 
 

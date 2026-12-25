@@ -2,6 +2,7 @@
 // Standalone visual checkpoints in catalog order. Each #<unit_type> link
 // exercises the player's own rig with repeatable example poses, without a
 // recording, the installed game, a server or third-party JavaScript.
+import {playerPaths} from './player_paths.mjs';
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -51,11 +52,7 @@ function findDataRoot() {
 const TOOLS_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const ASSETS_SRC = join(TOOLS_ROOT, 'assets', 'mechabellum');
 const root = findDataRoot();
-const GAME_VER = readFileSync(join(TOOLS_ROOT, 'docs', 'game', 'GAME_VERSION'), 'utf8').trim();
-const EXTRACTED_DIR = process.env.MECHTOOLS_PLAYER_OUT
-  ? resolve(process.env.MECHTOOLS_PLAYER_OUT)
-  : join(root, 'work', 'player', GAME_VER);
-const PLAYER_DIR = join(root, 'apps', 'mechbench', 'web', 'public', 'player');
+const { player: PLAYER_DIR, extracted: EXTRACTED_DIR } = playerPaths(TOOLS_ROOT);
 const read = path => readFileSync(join(root,path),'utf8');
 function readPlayerScript(name) {
   for (const base of [EXTRACTED_DIR, ASSETS_SRC, PLAYER_DIR]) {

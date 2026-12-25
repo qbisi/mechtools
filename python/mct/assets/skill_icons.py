@@ -55,7 +55,7 @@ def arguments(parser):
         dest="output_dir",
         type=Path,
         default=None,
-        help="output directory (defaults to <data_root>/apps/mechbench/web/public/player)",
+        help="output directory (defaults to <work_root>/player/<GAME_VERSION>)",
     )
 
 

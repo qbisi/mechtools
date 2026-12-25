@@ -5,7 +5,7 @@ set -euo pipefail
 # Resolves `mechbench` and `mechcore` from env vars, `~/.config/mechtools/config.toml`
 # (picking the most recently built local debug/release binary), or PATH.
 
-CONFIG_FILE="${MECHTOOLS_CONFIG:-${HOME}/.config/mechtools/config.toml}"
+CONFIG_FILE="${MECHTOOLS_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/mechtools/config.toml}"
 
 read_toml_str() {
   local key="$1"
@@ -38,12 +38,9 @@ pick_newest_bin() {
 }
 
 MECHCORE_REPO="$(read_toml_str mechcore_repo)"
-MECHBENCH_REPO="$(read_toml_str mechbench_repo)"
+MECHBENCH_REPO="${MECHBENCH_REPO:-$(read_toml_str mechbench_repo)}"
+MECHBENCH_REPO="${MECHBENCH_REPO:-$HOME/mechbench}"
 WORK_ROOT="$(read_toml_str work_root)"
-
-if [[ -z "$MECHBENCH_REPO" && -n "$MECHCORE_REPO" && -d "${MECHCORE_REPO}/apps/mechbench" ]]; then
-  MECHBENCH_REPO="${MECHCORE_REPO}/apps/mechbench"
-fi
 
 # Resolve `mechbench` binary
 MECHBENCH="${MECHBENCH_BIN:-}"
@@ -57,7 +54,7 @@ if [[ -z "$MECHBENCH" ]]; then
   MECHBENCH="$(command -v mechbench || true)"
 fi
 if [[ -z "$MECHBENCH" || ! -x "$MECHBENCH" ]]; then
-  echo "mechbench-mcp: mechbench binary not found; build apps/mechbench or set MECHBENCH_BIN" >&2
+  echo "mechbench-mcp: mechbench binary not found; build $MECHBENCH_REPO or set MECHBENCH_BIN" >&2
   exit 1
 fi
 

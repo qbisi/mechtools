@@ -218,7 +218,6 @@ mechbench_repo = pick(
     opt_mechbench,
     existing.mechbench_repo,
     home / "mechbench",
-    home / "mechcore" / "apps" / "mechbench",
 )
 work_root = pick(opt_work, existing.work_root, home / "mechcore" / "work")
 if work_root is None:
