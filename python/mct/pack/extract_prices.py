@@ -169,7 +169,7 @@ MODIFIERS = (
 
 
 # The multiplier of each level's experience over the first level's, in
-# `docs/rules/unit_experience.md`. They are fitted rather than read: each is a
+# `docs/game/rules/unit_experience.md`. They are fitted rather than read: each is a
 # value every standard row admits once rounded half up.
 EXPERIENCE_FACTORS = ("1", "2.25321", "3.5618", "4.49028", "5.21046", "5.79888",
                       "6.29639", "6.72735")

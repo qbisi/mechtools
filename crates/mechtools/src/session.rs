@@ -3,7 +3,7 @@
 //! This layer owns the Adapter connection, the status stream, mutation
 //! serialization, and the pre/post conditions of each native operation. It
 //! speaks only `serde_json::Value` and `String`, so no frontend protocol
-//! leaks into it. See `mechcore-tools/docs/session.md` for the acquisition contract.
+//! leaks into it. See `docs/tooling/session.md` for the acquisition contract.
 
 use crate::acquire::{self, Mode, Ownership};
 use crate::adapter;
@@ -610,7 +610,7 @@ fn layout_as_fought(
 /// `MECHCORE_ADAPTER_SOCKET`, then the user-scoped default.
 ///
 /// Both sides resolve the endpoint the same way, so an override moves the
-/// Adapter and every client together. See `mechcore-tools/docs/session.md`.
+/// Adapter and every client together. See `docs/tooling/session.md`.
 pub(crate) fn default_adapter_socket() -> PathBuf {
     if let Some(configured) = std::env::var_os("MECHCORE_ADAPTER_SOCKET") {
         let path = PathBuf::from(configured);

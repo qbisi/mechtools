@@ -17,14 +17,14 @@ in the order `FightBuildingLoader.Load` creates them:
   controller, takes no part in a fight's movement, and is left out.
 
 A position and a radius are the FPoint Q32.32 raw integers the build stores,
-because a crystal stands at fractions of a metre. `docs/rules/map.md` states
+because a crystal stands at fractions of a metre. `docs/game/rules/map.md` states
 what a crystal does in a fight.
 
 A map data also names its `MapLayout` (`layoutName`): one `PlayerTerritory`
 per seat, each a main region and the regions beside it. A region is a
 `MapRegion`: an id, a rectangle in whole world metres (`MapRect`, its least
 corner and its size), the way it faces (`Facing`), and the round it opens
-(`activeRound`). `docs/rules/map.md` states what the regions are.
+(`activeRound`). `docs/game/rules/map.md` states what the regions are.
 """
 
 import pathlib

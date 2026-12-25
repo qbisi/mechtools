@@ -21,7 +21,7 @@ pub struct Client {
 
 /// Why an endpoint could not be turned into a live client.
 ///
-/// The variants map onto the states in `mechcore-tools/docs/session.md`; callers must keep
+/// The variants map onto the states in `docs/tooling/session.md`; callers must keep
 /// `Leaving` and `Unresponsive` distinct, because only the latter indicates a
 /// wedged adapter.
 pub enum ConnectError {

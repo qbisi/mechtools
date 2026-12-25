@@ -8,7 +8,7 @@ The fields are the ones `GameRiver.TechnologyData` answers
 `ICommonMechDataChangeDataSource` with — the interface `OfficerData`,
 `TechnologyData`, `EquipmentData` and `EnergyTowerSkillData` all implement,
 which is why `officer_effects.json` has the same shape and why
-`docs/rules/officer_effects.md`'s composition rule is this table's too.
+`docs/game/rules/officer_effects.md`'s composition rule is this table's too.
 
 **A technology's effect is a list indexed by rank.** `lifeChangeRate` and its
 neighbours are `List<FPoint>` rather than one value, and Elite Marksman's

@@ -18,7 +18,7 @@ Read through `mct.build_data`:
   but for `duration`; the script refuses them if they are not.
 
 Rates and durations are the FPoint raw integers the build stores, with a
-comment reading each one. `docs/rules/towers.md` states what they mean.
+comment reading each one. `docs/game/rules/towers.md` states what they mean.
 """
 
 import pathlib

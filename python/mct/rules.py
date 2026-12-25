@@ -1,4 +1,4 @@
-"""Cross-workspace query & freshness checker for `knowledge/rules/` and `knowledge/terminology/`.
+"""Cross-workspace query & freshness checker for `docs/game/rules/` and `docs/game/terminology/`.
 
     mct rules status
     mct rules list
@@ -73,7 +73,7 @@ def _cmd_status(_args: argparse.Namespace) -> int:
         )
         return 1
     if kver is None:
-        print("status        : MISSING knowledge/GAME_VERSION")
+        print("status        : MISSING docs/game/GAME_VERSION")
         return 1
     print("status        : OK")
     return 0
@@ -147,7 +147,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="mct rules", description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
 
-    p_status = sub.add_parser("status", help="check knowledge/GAME_VERSION freshness")
+    p_status = sub.add_parser("status", help="check docs/game/GAME_VERSION freshness")
     p_status.set_defaults(func=_cmd_status)
 
     p_list = sub.add_parser("list", help="list all rule documents")

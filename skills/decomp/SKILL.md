@@ -1,11 +1,11 @@
 ---
 name: decomp
-description: Prepare local Mechabellum build decompilation artifacts, query C# declarations, arm64 call graphs, decompiled C, config tables, and knowledge/rules anchors, and compare builds.
+description: Prepare local Mechabellum build decompilation artifacts, query C# declarations, arm64 call graphs, decompiled C, config tables, and docs/game/rules anchors, and compare builds.
 ---
 
 # Local Game Decompilation
 
-> Guardrails: keep dumps, indexes, and cached C local under `<work_root>/decomp/<build>/` (never commit `work/`). Check `mct rules status` before citing `knowledge/rules/` docs.
+> Guardrails: keep dumps, indexes, and cached C local under `<work_root>/decomp/<build>/` (never commit `work/`). Check `mct rules status` before citing `docs/game/rules/` docs.
 
 Commands use the installed `mct` CLI (`scripts/setup.sh`). Pass `--data-root PATH` (or set `MECHTOOLS_DATA_ROOT`) when overriding `~/.config/mechtools/config.toml`.
 

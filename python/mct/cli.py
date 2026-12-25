@@ -52,16 +52,16 @@ COMMANDS: dict[str, dict[str, tuple[str, str]]] = {
         "fight-structure": ("mct.decomp.fight_structure", "Summarize GameRiver.Fight architecture from index.sqlite"),
     },
     "rules": {
-        "status": ("mct.rules", "Check knowledge/GAME_VERSION freshness against target pack and installed game"),
-        "list": ("mct.rules", "List all rule documents under knowledge/rules/ with anchor counts"),
-        "show": ("mct.rules", "Print a knowledge/rules/<topic>.md document with freshness check"),
-        "grep": ("mct.rules", "Search across knowledge/rules/ and knowledge/terminology/"),
-        "path": ("mct.rules", "Print absolute path to knowledge/rules/ or a specific rule topic"),
-        "anchors": ("mct.rules_anchors", "Check knowledge/rules/ build anchors against dump.cs / arm64"),
+        "status": ("mct.rules", "Check docs/game/GAME_VERSION freshness against target pack and installed game"),
+        "list": ("mct.rules", "List all rule documents under docs/game/rules/ with anchor counts"),
+        "show": ("mct.rules", "Print a docs/game/rules/<topic>.md document with freshness check"),
+        "grep": ("mct.rules", "Search across docs/game/rules/ and docs/game/terminology/"),
+        "path": ("mct.rules", "Print absolute path to docs/game/rules/ or a specific rule topic"),
+        "anchors": ("mct.rules_anchors", "Check docs/game/rules/ build anchors against dump.cs / arm64"),
     },
     "pack": {
         "catalog": ("mct.pack.build_catalog", "Assemble or --check the eight fixed catalog shards under packs/mechabellum/data/"),
-        "terminology": ("mct.pack.name_tables", "Regenerate or --check generated name tables in knowledge/terminology/"),
+        "terminology": ("mct.pack.name_tables", "Regenerate or --check generated name tables in docs/game/terminology/"),
         "overlay": ("mct.pack.overlay", "Bundle local offline player assets into an Asset-only Overlay .mpack"),
     },
     "assets": {
@@ -86,6 +86,7 @@ COMMANDS: dict[str, dict[str, tuple[str, str]]] = {
         "default-loadout": ("mct.corpus.default_loadout", "Rank default unit technology loadouts from the replay corpus"),
     },
     "check": {
+        "docs": ("mct.check.docs", "Verify relative markdown links and heading anchors across README.md and docs/"),
         "skills": ("mct.check.skills", "Verify CLI commands and relative links across skills/*/SKILL.md"),
         "adapter": ("mct.check.adapter", "Verify Adapter IL2CPP class/field/method/container lookups against dump.cs"),
     },

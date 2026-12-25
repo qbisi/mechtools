@@ -5,7 +5,7 @@
 The two numbers are `Config`'s, read through `mct.build_data`:
 `superDeploymentTravelTime`, the whole seconds a side's travelling units take
 to arrive, and `superDeploymentLifeRate`, the share of its life a travelling
-unit starts with. `docs/rules/super_deployment.md` states what they mean.
+unit starts with. `docs/game/rules/super_deployment.md` states what they mean.
 The rate is the FPoint raw integer the build stores.
 """
 

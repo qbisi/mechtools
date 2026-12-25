@@ -1,9 +1,9 @@
-"""Write the generated name tables of knowledge/terminology/ from packs/mechabellum/data/.
+"""Write the generated name tables of docs/game/terminology/ from packs/mechabellum/data/.
 
     mct pack terminology            rewrite every table
     mct pack terminology --check    exit 1 when one is stale
 
-`docs/terminology/` is the single source of generated entity name tables: each
+`docs/game/terminology/` is the single source of generated entity name tables: each
 row gives the ID, the official English name, the official Simplified Chinese
 name, and the snake_case document name from `catalogs/`. A map has no document
 name: a document writes its ID. The table sits between two markers and is
@@ -15,8 +15,8 @@ generated, never edited:
 
 The kinds are `units`, `officers`, `commander_skills`, `equipment`,
 `technologies`, `blueprints`, `energy_tower_skills` and `maps`. Only the
-standard library is used, so scripts/check/check-docs.py can run it wherever
-it runs.
+standard library is used, so CI can run `mct pack terminology --check`
+anywhere.
 """
 
 from pathlib import Path
@@ -145,7 +145,7 @@ def main(argv: list[str] | None = None) -> int:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("--check", action="store_true", help="exit 1 when any name table is stale")
-    parser.add_argument("--terminology-dir", type=Path, default=None, help="override knowledge/terminology directory")
+    parser.add_argument("--terminology-dir", type=Path, default=None, help="override docs/game/terminology directory")
     args = parser.parse_args(argv)
     root = env.data_root()
     tdir = _terminology_dir(root, args.terminology_dir)

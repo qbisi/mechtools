@@ -1,1 +1,1 @@
-"""Self-checks for mechcore-tools skills and CLI contracts."""
+"""Self-checks for mechtools docs, skills, Adapter lookups, and CLI contracts."""

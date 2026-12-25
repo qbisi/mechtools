@@ -30,7 +30,7 @@ Native live-game alignment backend (invoked through `mct`):
                                               Time one native fast-battle settlement round
 
 Run `{program} <command> --help` for command-specific options.
-See docs/cli.md for cache, approval and publication options.
+See docs/tooling/cli.md for cache, approval and publication options.
 "
     )
 }

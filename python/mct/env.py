@@ -2,7 +2,7 @@
 
 Separates:
 - `tools_root()`     the `mechtools` repository (`crates/`, `python/`, `skills/`, `docs/`)
-- `knowledge_root()` the fast-moving game knowledge base (`knowledge/{GAME_VERSION,rules,terminology}`)
+- `knowledge_root()` the fast-moving game knowledge base (`docs/game/{GAME_VERSION,rules,terminology}`)
 - `data_root()`      the versioned pack/fixture repository (`packs/mechabellum/`, `tests/`, optional `GAME_VERSION`)
 - `work_root()`      shared local cache storage (`decomp/`, `tools/`, `fixtures/`, `replay/`, `scratch/`)
 """
@@ -37,11 +37,11 @@ def tools_root() -> Path:
 
 
 def knowledge_root() -> Path:
-    """Return the game-version knowledge directory (`<tools_root>/knowledge`)."""
+    """Return the game-version knowledge directory (`<tools_root>/docs/game`)."""
     override = os.environ.get("MECHTOOLS_KNOWLEDGE_ROOT")
     if override:
         return Path(override).expanduser().resolve()
-    return tools_root() / "knowledge"
+    return tools_root() / "docs" / "game"
 
 
 def rules_dir() -> Path:

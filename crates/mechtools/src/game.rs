@@ -1,6 +1,6 @@
 //! The `game` namespace: the running game process.
 //!
-//! As described in `mechcore-tools/docs/session.md`, `start` leaves a game
+//! As described in `docs/tooling/session.md`, `start` leaves a game
 //! running, `watch` and `tournament` start an online game when needed, and
 //! `status` and `stop` attach to a running game.
 

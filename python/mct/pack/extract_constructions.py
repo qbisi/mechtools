@@ -3,7 +3,7 @@
 A construction is not one object. `GroupConstructionManager.CreateConstruction`
 builds a `FightConstruction` per child and hands them back as a list, so the
 numbers a fight reads are per child — a Defensive Wall's `maxLife` is one
-block's, not the wall's. `docs/rules/constructions.md` says what each field
+block's, not the wall's. `docs/game/rules/constructions.md` says what each field
 means and which of them this build has measured.
 
 The source is `ConfigDataContainer.constructionDatas`, as `mct.build_data`

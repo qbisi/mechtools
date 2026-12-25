@@ -1,6 +1,6 @@
 """The build's fight architecture, read out of the local decompilation index.
 
-`docs/rules/fight_architecture.md` mirrors the build's module structure,
+`docs/game/rules/fight_architecture.md` mirrors the build's module structure,
 object model and derived-value layer. Every list and table in it comes from
 here, so a claim about the build's shape can be rerun rather than believed.
 

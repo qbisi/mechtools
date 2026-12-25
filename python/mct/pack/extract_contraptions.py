@@ -10,7 +10,7 @@ projectile, and how that attack falls with every hit and comes back while it
 is idle. Its `landMineContraptionDatas` hold the missile: `MineSystem` fires it
 once at the nearest enemy in its trigger range, a projectile with the row's
 speed, life, damage and splash, and the `buffDatas` row its `buffID` names is
-written on what the projectile hits. `docs/rules/contraptions.md` states what
+written on what the projectile hits. `docs/game/rules/contraptions.md` states what
 each field does.
 
 One check stands between the export and the table: the row's `slotSize` has

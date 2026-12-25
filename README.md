@@ -11,8 +11,8 @@ Mechabellum 私有游戏对齐工具链、版本知识库与 Agent Skill / Plugi
 | `plugin.json`、`rules/AGENTS.md`、`skills/*/SKILL.md` | 慢变 | Antigravity 原生 Plugin 清单、极简常驻铁律与 5 个通用 Skill（兼容 Codex / T3 Code） |
 | `crates/{adapter,protocol,mechtools}` | 慢变 | macOS 实机注入 Adapter（`libmechcore_adapter.dylib`）、探针协议与内部原生后端二进制 |
 | `python/mct/`、`pyproject.toml` | 慢变 | 统一 `mct` CLI（`game` / `capture` / `fixtures` / `probe` / `bench` / `decomp` / `rules` / `pack` / `assets` / `corpus` / `check` / `doctor` / `gc`） |
-| `docs/{cli,adapter,session}.md` | 慢变 | `mechtools` 与 Adapter 协议契约 |
-| `knowledge/{GAME_VERSION,rules/,terminology/}` | 快变 | 随游戏版本演进的私有规则参考手册、锚点与自动生成术语表 |
+| `docs/tooling/{cli,adapter,session}.md` | 慢变 | `mct` 与 Adapter 协议契约（详见 [`docs/README.md`](docs/README.md)） |
+| `docs/game/{GAME_VERSION,rules/,terminology/}` | 快变 | 随游戏版本演进的私有规则参考手册、锚点与自动生成术语表 |
 
 ## 新环境一键安装
 
@@ -61,9 +61,9 @@ mct gc --execute --scratch --debug-target --fixtures    # 清理临时产物、d
 
 ## 知识库维护与双轨 Tag
 
-详见 [`knowledge/README.md`](knowledge/README.md)：
+详见 [`docs/game/README.md`](docs/game/README.md)（文档总导航见 [`docs/README.md`](docs/README.md)）：
 
-- `mct rules status` / `mct rules list` / `mct rules grep <pattern>` / `mct rules show <topic>` / `mct rules anchors` 支持在任意工作区检索与校验规则，并在 `knowledge/GAME_VERSION` 落后于目标 pack 时自动输出 `STALE` 告警。
+- `mct rules status` / `mct rules list` / `mct rules grep <pattern>` / `mct rules show <topic>` / `mct rules anchors` 支持在任意工作区检索与校验规则，并在 `docs/game/GAME_VERSION` 落后于目标 pack 时自动输出 `STALE` 告警。
 - **双轨 Tag**：
   - `tools-v<semver>`：工具与预编译二进制发版（本机运行 `scripts/release.sh tools-v<semver>` 上传 macOS arm64 预编译包）；
-  - `game-v<GAME_VERSION>`：游戏版本对齐完 `knowledge/` 后的快照标签（不触发 Rust 编译），与 `mechpacks` 的 `mechabellum-v<GAME_VERSION>` 一一对应。
+  - `game-v<GAME_VERSION>`：游戏版本对齐完 `docs/game/` 后的快照标签（不触发 Rust 编译），与 `mechpacks` 的 `mechabellum-v<GAME_VERSION>` 一一对应。

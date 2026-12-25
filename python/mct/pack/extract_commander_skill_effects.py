@@ -9,7 +9,7 @@ its sub-effect, which falls from `subEffectMoveSpeed x min(startTime,
 subEffectMoveTime)` above the ground at that speed, and its landing asks
 `CommanderSkillSubEffectController` for what it does. A row of
 `buffCommanderSkills` writes the `buffDatas` row its `subEffectBuffID` names on
-every unit within `effectRange`, of either side. `docs/rules/battle_skill.md`
+every unit within `effectRange`, of either side. `docs/game/rules/battle_skill.md`
 states what each field does.
 
 Only the skills a standard 1v1 side can hold are written

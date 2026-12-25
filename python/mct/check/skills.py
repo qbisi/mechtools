@@ -20,39 +20,17 @@ import shlex
 import sys
 
 from .. import cli, env
+from .docs import (
+    FENCE_RE,
+    HEADING_RE,
+    LINK_RE,
+    check_markdown_links,
+    headings,
+    outside_fences,
+    slug,
+)
 
-LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
-FENCE_RE = re.compile(r"^\s*```")
-HEADING_RE = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
 INLINE_CODE_RE = re.compile(r"`([^`\n]+)`")
-
-
-def slug(title: str) -> str:
-    """GitHub heading anchor: lowercased, punctuation dropped, spaces hyphened."""
-    text = title.replace("`", "")
-    text = re.sub(r"[^\w\s-]", "", text, flags=re.UNICODE)
-    return re.sub(r"\s+", "-", text.strip()).lower()
-
-
-def outside_fences(text: str):
-    """Yield `(line_number, line)` for lines outside fenced code blocks."""
-    fenced = False
-    for number, line in enumerate(text.splitlines(), 1):
-        if FENCE_RE.match(line):
-            fenced = not fenced
-            continue
-        if not fenced:
-            yield number, line
-
-
-def headings(path: Path) -> set[str]:
-    text = path.read_text(encoding="utf-8")
-    return {
-        slug(m.group(2))
-        for _, line in outside_fences(text)
-        for m in [HEADING_RE.match(line)]
-        if m
-    }
 
 
 def _split_shell_segments(text: str) -> list[list[str]]:
@@ -249,27 +227,13 @@ def check_skill_file(
     check_frontmatter(skill_path, text, rel, fail)
 
     # 1. Check relative links and anchors outside code fences.
-    for number, line in outside_fences(text):
-        for match in LINK_RE.finditer(line):
-            target = match.group(1).strip()
-            if target.startswith(("http://", "https://", "mailto:")):
-                continue
-            file_part, _, anchor = target.partition("#")
-            where = f"{rel}:{number}"
-            if not file_part:
-                if anchor:
-                    own_headings = heading_cache.setdefault(skill_path, headings(skill_path))
-                    if anchor not in own_headings:
-                        fail(f"{where}: no heading for anchor #{anchor}")
-                continue
-            resolved = (skill_path.parent / file_part).resolve()
-            if not resolved.exists():
-                fail(f"{where}: broken relative link {target}")
-                continue
-            if anchor and resolved.suffix.lower() == ".md":
-                target_headings = heading_cache.setdefault(resolved, headings(resolved))
-                if anchor not in target_headings:
-                    fail(f"{where}: {file_part} has no heading for #{anchor}")
+    check_markdown_links(
+        skill_path,
+        rel_base=rel_base,
+        heading_cache=heading_cache,
+        fail=fail,
+        text=text,
+    )
 
     # 2. Check cited `mct` commands in fenced blocks and inline code.
     fenced = False

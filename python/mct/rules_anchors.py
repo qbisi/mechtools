@@ -149,7 +149,7 @@ def main(argv: list[str] | None = None) -> int:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("--since", help="an older version under work/decomp to compare every anchor with")
-    parser.add_argument("--rules-dir", type=Path, default=None, help="override knowledge/rules directory")
+    parser.add_argument("--rules-dir", type=Path, default=None, help="override docs/game/rules directory")
     parser.add_argument("--build", default=None, help="target build version (defaults to active GAME_VERSION)")
     arguments = parser.parse_args(argv)
     rules = (arguments.rules_dir or env.rules_dir()).resolve()
@@ -159,7 +159,7 @@ def main(argv: list[str] | None = None) -> int:
         kver = env.knowledge_version()
         if kver != version:
             print(
-                f"warning: knowledge/GAME_VERSION ({kver}) differs from target build ({version})",
+                f"warning: docs/game/GAME_VERSION ({kver}) differs from target build ({version})",
                 file=sys.stderr,
             )
     except (OSError, ValueError):

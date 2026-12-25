@@ -1,6 +1,6 @@
 ---
 name: pack-build
-description: Assemble the eight versionless catalog shards, regenerate knowledge/terminology name tables, extract offline player assets, and bundle local Asset-only Overlay .mpack files.
+description: Assemble the eight versionless catalog shards, regenerate docs/game/terminology name tables, extract offline player assets, and bundle local Asset-only Overlay .mpack files.
 ---
 
 # Build Packing: Catalogs, Rule Name Tables, and Player Assets
@@ -20,9 +20,9 @@ mct pack catalog --check
 
 Pass `--output-dir DIR` to write outside `<data_root>/packs/mechabellum/data/` or `--build BUILD` to target another local decompilation. Update `packs/mechabellum/compat/aliases.json` and `packs/mechabellum/compat/retired.json` by hand when entity slugs rename or reinforcement cards retire.
 
-## 2. Generated name tables (`knowledge/terminology/`)
+## 2. Generated name tables (`docs/game/terminology/`)
 
-Synchronize or verify every `<!-- names: <kind> -->` table in `knowledge/terminology/` from `packs/mechabellum/data/` (pure stdlib):
+Synchronize or verify every `<!-- names: <kind> -->` table in `docs/game/terminology/` from `packs/mechabellum/data/` (pure stdlib):
 
 ```sh
 mct pack terminology

@@ -7,7 +7,7 @@ description: Drive the live macOS Mechabellum process through the Adapter to rec
 
 > Guardrails: one game is shared by turns (`--level 0` for background batches; never raise level to cut in line). Pinned fixture hashes come only from live-game recordings, never from the simulator.
 
-`mct` coordinates live captures against the running macOS game through the internal native backend and in-process Adapter (`libmechcore_adapter.dylib`). See the [CLI contract](../../docs/cli.md), [game session lifecycle](../../docs/session.md), and [Adapter protocol](../../docs/adapter.md) for wire semantics, queue priorities, and error exit codes.
+`mct` coordinates live captures against the running macOS game through the internal native backend and in-process Adapter (`libmechcore_adapter.dylib`). See the [CLI contract](../../docs/tooling/cli.md), [game session lifecycle](../../docs/tooling/session.md), and [Adapter protocol](../../docs/tooling/adapter.md) for wire semantics, queue priorities, and error exit codes.
 
 ## Preflight
 
@@ -76,4 +76,4 @@ Common `mechcore query <recording>` reading notes (run `mechcore query <recordin
 1. **Locate and read the real method first.** Use the [decomp skill](../decomp/SKILL.md) to find the C# method, read its decompiled C, and verify exact execution order and fixed-point arithmetic before editing simulator code.
 2. **Capture a live witness.** Run `mct capture <layout> --to mcfr <out.mcfr> --probe <channels>` (or `--to fight`) to observe the exact tick where the mechanism fires.
 3. **Compare with the simulator.** Run `mechcore verify` / `mechcore diff` and `mct probe query` to compare game vs simulator side by side, checking every field the recording does not hash.
-4. **Pin the regression.** Save the minimal deterministic fight document under `tests/`, verify it passes `mechcore verify`, and record the rule + `## 锚点` in `knowledge/rules/`.
+4. **Pin the regression.** Save the minimal deterministic fight document under `tests/`, verify it passes `mechcore verify`, and record the rule + `## 锚点` in `docs/game/rules/`.

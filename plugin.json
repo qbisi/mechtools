@@ -5,7 +5,7 @@
   "version": "0.1.0",
   "repository": "https://github.com/qbisi/mechtools",
   "suggestedPrompts": [
-    "Run mct doctor and check whether knowledge/rules matches the active pack version",
+    "Run mct doctor and check whether docs/game/rules matches the active pack version",
     "Decompile and inspect a Mechabellum combat method using the decomp skill",
     "Plan a game version upgrade across mechtools, mechcore, and mechpacks"
   ]
