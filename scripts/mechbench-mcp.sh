@@ -61,10 +61,13 @@ if [[ -z "$MECHBENCH" || ! -x "$MECHBENCH" ]]; then
   exit 1
 fi
 
-# Resolve `mechcore` binary
+# Resolve `mechcore` binary (prefer release build or Nix profile; never debug)
 MECHCORE="${MECHCORE_BIN:-}"
-if [[ -z "$MECHCORE" && -n "$MECHCORE_REPO" ]]; then
-  MECHCORE="$(pick_newest_bin "${MECHCORE_REPO}/target/release/mechcore" "${MECHCORE_REPO}/target/debug/mechcore")"
+if [[ -z "$MECHCORE" && -n "$MECHCORE_REPO" && -x "${MECHCORE_REPO}/target/release/mechcore" ]]; then
+  MECHCORE="${MECHCORE_REPO}/target/release/mechcore"
+fi
+if [[ -z "$MECHCORE" && -x "${HOME}/.nix-profile/bin/mechcore" ]]; then
+  MECHCORE="${HOME}/.nix-profile/bin/mechcore"
 fi
 if [[ -z "$MECHCORE" && -x "${HOME}/.local/bin/mechcore" ]]; then
   MECHCORE="${HOME}/.local/bin/mechcore"
