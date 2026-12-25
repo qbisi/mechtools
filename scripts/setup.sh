@@ -27,8 +27,9 @@ usage: scripts/setup.sh [options]
 
 Bootstrap mechtools on a new machine:
   1. Register Agent integrations (Antigravity plugin + Codex / T3 Code skills)
-  2. Install editable `mct` CLI via `uv tool`
-  3. Install `mechtools` + `libmechcore_adapter.dylib` (from private Release or --from-source)
+  2. Install editable `mct` CLI into `~/.local/bin/mct` via `uv tool`
+  3. Install internal native backend (`mechtools` + `libmechcore_adapter.dylib`)
+     into `~/.local/share/mechtools/bin/` (from private Release or --from-source)
   4. Write `~/.config/mechtools/config.toml` and run `mct doctor`
 
 Options:
@@ -83,6 +84,8 @@ if [[ "$UNLINK" -eq 1 ]]; then
   done
   remove_if_owned "${LOCAL_BIN}/mechtools"
   remove_if_owned "${LOCAL_BIN}/libmechcore_adapter.dylib"
+  remove_if_owned "${SHARE_BIN}/mechtools"
+  remove_if_owned "${SHARE_BIN}/libmechcore_adapter.dylib"
   echo "Done unlinking mechtools."
   exit 0
 fi
@@ -114,9 +117,13 @@ else
   echo "warning: uv not found; install uv or run via PYTHONPATH=${TOOLS_ROOT}/python python3 -m mct.cli" >&2
 fi
 
-# 3. Install `mechtools` + `libmechcore_adapter.dylib`
+# 3. Install internal native backend (`mechtools` + `libmechcore_adapter.dylib`) into ~/.local/share/mechtools/bin
+# Remove any legacy ~/.local/bin/mechtools symlink so `mct` is the sole user-facing CLI in PATH.
+remove_if_owned "${LOCAL_BIN}/mechtools"
+remove_if_owned "${LOCAL_BIN}/libmechcore_adapter.dylib"
+
 if [[ "$SKILLS_ONLY" -eq 0 ]]; then
-  mkdir -p "${LOCAL_BIN}" "${SHARE_BIN}"
+  mkdir -p "${SHARE_BIN}"
   installed_bin=0
 
   if [[ "$FROM_SOURCE" -eq 0 && "$(uname -s)" == "Darwin" && "$(uname -m)" == "arm64" ]] && command -v gh >/dev/null 2>&1; then
@@ -127,10 +134,9 @@ if [[ "$SKILLS_ONLY" -eq 0 ]]; then
     if [[ -n "$tag" ]]; then
       tmp_dl="$(mktemp -d)"
       if gh release download "$tag" --repo qbisi/mechtools --pattern "mechtools-macos-arm64.tar.gz" --dir "$tmp_dl" 2>/dev/null; then
+        rm -f "${SHARE_BIN}/mechtools" "${SHARE_BIN}/libmechcore_adapter.dylib"
         tar -xzf "${tmp_dl}/mechtools-macos-arm64.tar.gz" -C "${SHARE_BIN}"
-        ln -sfn "${SHARE_BIN}/mechtools" "${LOCAL_BIN}/mechtools"
-        ln -sfn "${SHARE_BIN}/libmechcore_adapter.dylib" "${LOCAL_BIN}/libmechcore_adapter.dylib"
-        echo "installed prebuilt ${tag} -> ${LOCAL_BIN}/mechtools"
+        echo "installed prebuilt ${tag} -> ${SHARE_BIN}/mechtools"
         installed_bin=1
       fi
       rm -rf "$tmp_dl"
@@ -142,13 +148,13 @@ if [[ "$SKILLS_ONLY" -eq 0 ]]; then
       echo "note: skipping macOS adapter/CLI build on $(uname -s); re-run with --skills-only to silence."
     elif command -v cargo >/dev/null 2>&1; then
       target_dir="${CARGO_TARGET_DIR:-${DEFAULT_CACHE_BASE}/target}"
-      echo "building mechtools + libmechcore_adapter.dylib (CARGO_TARGET_DIR=${target_dir})..."
+      echo "building native backend + libmechcore_adapter.dylib (CARGO_TARGET_DIR=${target_dir})..."
       (cd "${TOOLS_ROOT}" && CARGO_TARGET_DIR="${target_dir}" cargo build --release)
-      ln -sfn "${target_dir}/release/mechtools" "${LOCAL_BIN}/mechtools"
-      ln -sfn "${target_dir}/release/libmechcore_adapter.dylib" "${LOCAL_BIN}/libmechcore_adapter.dylib"
-      echo "linked source build -> ${LOCAL_BIN}/mechtools"
+      ln -sfn "${target_dir}/release/mechtools" "${SHARE_BIN}/mechtools"
+      ln -sfn "${target_dir}/release/libmechcore_adapter.dylib" "${SHARE_BIN}/libmechcore_adapter.dylib"
+      echo "linked source build -> ${SHARE_BIN}/mechtools"
     else
-      echo "warning: neither prebuilt release nor cargo available; skipping Rust CLI install." >&2
+      echo "warning: neither prebuilt release nor cargo available; skipping Rust backend install." >&2
     fi
   fi
 fi

@@ -219,7 +219,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--scratch-days", type=int, default=14, help="age threshold in days for --scratch (0 = all)")
     parser.add_argument("--debug-target", action="store_true", help="include Cargo target/debug directories")
     parser.add_argument("--all-target", action="store_true", help="include entire Cargo target/ directories")
-    parser.add_argument("--fixtures", action="store_true", help="also invoke `mechtools fixtures gc`")
+    parser.add_argument("--fixtures", action="store_true", help="also invoke `mct fixtures gc`")
     args = parser.parse_args(argv)
 
     execute = args.execute and not args.dry_run

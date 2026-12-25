@@ -1,12 +1,12 @@
 """List recent in-game tournaments, or download a tournament ID's replays as matches.
 
 Run against an online game with the current Adapter:
-    mechtools game start --online --level 0
+    mct game start --online --level 0
     mct corpus tournament list
     mct corpus tournament download --id 12345 --output-dir work/tournaments --publish
     mct corpus tournament publish --source work/tournaments [--dry-run]
 
-The script invokes `mechtools game tournament` to reach the Adapter's
+The script invokes `mct game tournament` (via the native backend) to reach the Adapter's
 tournament API. List includes
 archived tournaments and ended regular-list events such as midweek minis.
 Both use the same public tournaments/ archive. The downloader walks every
@@ -540,7 +540,11 @@ def publish_tournaments(source: Path, dry_run: bool, *, mechcore: Path | None = 
 
 
 def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        prog="mct corpus tournament",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument("--mechtools", "--mechcore-tools", dest="mechcore_tools", type=Path, default=None)
     parser.add_argument("--socket", default=os.environ.get("MECHCORE_ADAPTER_SOCKET"))
     parser.add_argument("--level", type=int, choices=range(5), default=0)

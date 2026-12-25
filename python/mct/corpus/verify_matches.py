@@ -9,7 +9,7 @@ any diverging or refused rounds, and per-build pass counts.
 Examples:
 
     cargo build --release -p mechcore
-    mct corpus replay sync
+    mct corpus sync
     mct corpus verify
     mct corpus verify --build <build> --only 20261024-
     mct corpus verify --match-dir work/replay/tournaments --json-out coverage.json
@@ -39,7 +39,9 @@ CLASSES = ("equal", "unequal", "unimplemented", "fight")
 
 def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+        prog="mct corpus verify",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("--mechcore", type=Path, default=None)
     parser.add_argument(
@@ -442,7 +444,7 @@ def main(argv: list[str] | None = None) -> int:
     matches, builds = discover_matches(work, root, args.match_dir, args.build, args.only)
     if not matches:
         print(
-            "no matching corpus YAML found; run `mct corpus replay sync` "
+            "no matching corpus YAML found; run `mct corpus sync` "
             "or pass `--match-dir <dir>`",
             file=sys.stderr,
         )

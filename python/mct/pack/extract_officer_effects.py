@@ -97,8 +97,7 @@ def crosscheck(entries: list[dict], officers: list[dict]) -> tuple[int, list[str
     return checked, disagreed
 
 
-def main(argv=None) -> int:
-    build_data.arguments(__doc__, argv=argv)
+def run() -> int:
     structure = build_data.container()
     standard = standard_officers(structure)
     officers = [row for row in structure["officerDatas"] if row["id"] in standard]
@@ -139,7 +138,3 @@ def main(argv=None) -> int:
         f"; {checked} of them agree with the percentages their descriptions state"
     )
     return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

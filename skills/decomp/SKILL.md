@@ -20,11 +20,12 @@ mct decomp query calls BuffItemController.Add --direction both
 mct decomp query calls BuffItemController.Add --native --direction both
 mct decomp query c FogSandController.PerformItemEffect
 mct decomp query data buffDatas --id 4007 --describe
+mct decomp query skills 3003001
 ```
 
 - `symbols`, `cs`, and default `calls` read `index.sqlite` and `il2cppdumper/dump.cs` (types, arm64 field offsets, properties, method signatures, and direct arm64 `BL`/`B` edges). Use `mct decomp fight-structure` to summarize `GameRiver.Fight` modules and derived-property dependencies.
 - `calls --native` queries full arm64 xrefs via `zword` (including data references and indirect/vtable sites). Use `mct decomp zword` directly for `callers`, `callees`, or batch `decompile`.
-- `data` reads AssetRipper's typed config tables with localized English names; rows whose `limitedScene` contains only `8` and `9` belong to Interstellar Expedition (outside standard 1v1).
+- `data` reads AssetRipper's typed config tables with localized English names; rows whose `limitedScene` contains only `8` and `9` belong to Interstellar Expedition (outside standard 1v1). `skills` prints `MechSkillGroupData` rows with Q32.32 `FPoint` values converted to units.
 
 ## Query private rule docs from any workspace
 
@@ -34,6 +35,7 @@ mct rules list
 mct rules grep BuffItemController
 mct rules show combat
 mct rules path combat
+mct rules anchors --since OLD
 ```
 
 ## Prepare an installed build
@@ -62,11 +64,11 @@ For arm64 preparation alone, run `mct decomp zword prepare`. If Steam updates fi
 mct decomp diff OLD NEW
 mct decomp diff OLD NEW --config
 mct decomp query --build NEW c FogSandController.PerformItemEffect --since OLD
-mct decomp rules-anchors --since OLD
-mct decomp adapter-check --build NEW
+mct rules anchors --since OLD
+mct check adapter --build NEW
 mct gc --dry-run
 ```
 
-- `mct decomp adapter-check` verifies every literal IL2CPP class, field, method, and `Dictionary`/`SyncDictionary` lookup in `crates/adapter/src/` against `dump.cs` before launching the game.
-- `mct decomp rules-anchors --since OLD` classifies moved anchors as `[RED]` (declaration changed / removed) or `[YELLOW]` (arm64 body changed only).
+- `mct check adapter` verifies every literal IL2CPP class, field, method, and `Dictionary`/`SyncDictionary` lookup in `crates/adapter/src/` against `dump.cs` before launching the game.
+- `mct rules anchors --since OLD` classifies moved anchors as `[RED]` (declaration changed / removed) or `[YELLOW]` (arm64 body changed only).
 - `mct gc` enforces the N / N-1 full-decomp window (slimming older builds to ~28 MiB config snapshots) and cleans stale scratch/target caches.

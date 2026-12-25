@@ -6,7 +6,7 @@ whether the game plays that replay as it plays the match's own. For every
 match ``mct corpus export`` writes to ``--match-dir``,
 the original replay of the same basename in ``--replay-dir`` and the replay
 the match writes are fought round by round headlessly
-(``mechtools capture <replay.grbr> --to mcfr --round <n> <out.mcfr>``).
+(``mct capture <replay.grbr> --to mcfr --round <n> <out.mcfr>``).
 The CLI compares each pair's content hashes and reports the first divergent tick.
 
 Each round is recorded by one command against a game that lingers between
@@ -17,7 +17,7 @@ logged while recording a match is kept beside the recordings as
 ``game-<n>.log``, since the game names every decision it refused there.
 
 Run from the repository root with the game and a local GRBR archive.
-``mct corpus replay sync`` retrieves match documents only.
+``mct corpus sync`` retrieves match documents only.
 
     cargo build --release -p mechcore
     mct corpus export --replay-dir <grbr-dir>
@@ -58,7 +58,9 @@ from . import rpc as mechcore_rpc
 
 def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+        prog="mct corpus match",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("--mechcore", type=Path, default=None)
     parser.add_argument("--mechtools", "--mechcore-tools", dest="mechcore_tools", type=Path, default=None)

@@ -1,10 +1,38 @@
-// mct pack preview work/player/units.html
+// mct assets preview work/scratch/units.html
 // Standalone visual checkpoints in catalog order. Each #<unit_type> link
 // exercises the player's own rig with repeatable example poses, without a
 // recording, the installed game, a server or third-party JavaScript.
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+
+const cliArgs = process.argv.slice(2);
+const USAGE = `usage: mct assets preview [-h] <output.html>
+
+Build a standalone 3D unit preview HTML file from the active catalog and offline player rigs.
+
+positional arguments:
+  output.html   Destination HTML path (e.g. work/scratch/units.html)
+
+options:
+  -h, --help    show this help message and exit
+`;
+
+if (cliArgs.length === 0 || cliArgs.includes('-h') || cliArgs.includes('--help')) {
+  process.stdout.write(USAGE);
+  process.exit(0);
+}
+for (const arg of cliArgs) {
+  if (arg.startsWith('-')) {
+    process.stderr.write(`mct assets preview: unknown option ${arg}\n${USAGE}`);
+    process.exit(2);
+  }
+}
+if (cliArgs.length > 1) {
+  process.stderr.write(`mct assets preview: unexpected argument ${cliArgs[1]}\n${USAGE}`);
+  process.exit(2);
+}
+const output = cliArgs[0];
 
 function findDataRoot() {
   if (process.env.MECHCORE_DATA_ROOT) return resolve(process.env.MECHCORE_DATA_ROOT);
@@ -214,8 +242,6 @@ function inspect(units) {
   requestAnimationFrame(tick);
 }
 
-const output=process.argv[2];
-if(!output) throw new Error('Pass an output HTML file');
 mkdirSync(dirname(output), {recursive:true});
 writeFileSync(output,`<!doctype html>
 <html lang="zh-CN"><meta charset="UTF-8">

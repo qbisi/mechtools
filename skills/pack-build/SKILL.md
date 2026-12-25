@@ -25,22 +25,22 @@ Pass `--output-dir DIR` to write outside `<data_root>/packs/mechabellum/data/` o
 Synchronize or verify every `<!-- names: <kind> -->` table in `knowledge/terminology/` from `packs/mechabellum/data/` (pure stdlib):
 
 ```sh
-mct pack rules
-mct pack rules --check
+mct pack terminology
+mct pack terminology --check
 ```
 
 ## 3. Offline player assets & local Asset-only Overlay `.mpack`
 
-Asset generators accept `--out DIR` / `--output-dir DIR` and `--data PATH` (defaulting to `MECHABELLUM_APP/Contents/Resources/Data`). Install optional extras (`assets`, `font`, `render`) when extracting from local Unity files.
+Client media generators live under `mct assets`, accept `--out DIR` / `--output-dir DIR` and `--data PATH` (defaulting to `MECHABELLUM_APP/Contents/Resources/Data`), and require optional extras (`assets`, `font`, `render`) when extracting from local Unity files.
 
 ```sh
-mct pack assets
-mct pack assets --check
-mct pack assets --only officers --check
-mct pack model-views --dimensions write
-mct pack sandworm-motion --write
-mct pack hud-font
-nix-shell -p potrace --run 'mct pack skill-icons'
+mct assets hud
+mct assets hud --check
+mct assets hud --only officers --check
+mct assets models --dimensions write
+mct assets sandworm --write
+mct assets font
+nix-shell -p potrace --run 'mct assets skill-icons'
 mct pack overlay --assets-dir <local-assets-dir> --out /tmp/mechabellum-assets.mpack
 ```
 
@@ -51,8 +51,8 @@ Install the generated local overlay with `mechcore pack add /tmp/mechabellum-ass
 Render unit reference views, inspect Rhino/VFX prefabs, or generate the standalone 3D unit preview HTML into `<work_root>/scratch/`:
 
 ```sh
-mct pack model-views [sprite...]
-mct pack rhino-slash
-mct pack shot-effects
-mct pack preview work/scratch/units.html
+mct assets models [sprite...]
+mct assets rhino-slash
+mct assets shot-effects
+mct assets preview work/scratch/units.html
 ```

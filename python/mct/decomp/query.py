@@ -649,8 +649,26 @@ def cmd_data(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_skills(args: argparse.Namespace) -> int:
+    from ..pack import extract_skills
+
+    build_data.select(args.build)
+    if not args.all and not args.ids:
+        print("error: pass one or more skill IDs, or --all", file=sys.stderr)
+        return 2
+    wanted = None if args.all else set(args.ids)
+    matched = [row for row in extract_skills.rows() if wanted is None or row["id"] in wanted]
+    if args.json:
+        print(json.dumps({"total": len(matched), "rows": matched}, indent=2, ensure_ascii=False))
+        return 0
+    for row in matched:
+        print(json.dumps(row, ensure_ascii=False))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
+        prog="mct decomp query",
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -701,6 +719,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_data.add_argument("--describe", action="store_true", help="attach resolved localization description")
     p_data.add_argument("--limit", type=int, default=20, help="max rows to display (0 for all)")
     p_data.set_defaults(func=cmd_data)
+
+    p_skills = sub.add_parser(
+        "skills",
+        help="print MechSkillGroupData rows with FPoint values converted to units",
+    )
+    p_skills.add_argument("ids", nargs="*", type=int, help="skill IDs to print")
+    p_skills.add_argument("--all", action="store_true", help="print every skill row")
+    p_skills.set_defaults(func=cmd_skills)
     return parser
 
 

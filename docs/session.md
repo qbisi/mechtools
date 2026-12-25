@@ -4,8 +4,8 @@
 
 This contract defines how a `mechtools` process acquires the running game,
 how it classifies what it finds, and what each classification permits. It is
-the shared contract behind `mechtools game`, `mechtools capture`, and
-`mechtools fixtures`. Each caller selects one of the acquisition modes in
+the shared contract behind `mct game`, `mct capture`, and
+`mct fixtures`. Each caller selects one of the acquisition modes in
 the [state matrix](#state-matrix).
 
 What happens after acquisition is not here. The socket, its operations and
@@ -147,24 +147,24 @@ Adapter is loaded by the next launch without quitting anything by hand.
 
 ### mechtools
 
-A command is one operation and then an exit. `mechtools game start`
+A command is one operation and then an exit. `mct game start`
 starts a game, headless and offline unless `--gui` asks for a window or
 `--online` for the network, answers once it stands at the main menu, and leaves
 it to linger.
 
-`mechtools capture` uses `join` and starts a headless offline game
-if needed. For fresh captures, `mechtools fixtures run` and `retry`
+`mct capture` uses `join` and starts a headless offline game
+if needed. For fresh captures, `mct fixtures run` and `retry`
 use `launch` to check the loaded Adapter, sharing one connection across
 the batch. After eviction they leave the game running and rejoin the queue
 at the same level. Cached pairs and offline simulations need no acquisition.
-`mechtools game watch` and `mechtools game tournament` also use
+`mct game watch` and `mct game tournament` also use
 `join`, starting a headless, online game when needed. Other standalone game
 operations (`game status`, `game stop`) require a running game.
 
 ```sh
-mechtools game start
-mechtools game status
-mechtools capture layout.yaml --to mcfr /tmp/layout.mcfr
+mct game start
+mct game status
+mct capture layout.yaml --to mcfr /tmp/layout.mcfr
 ```
 
 A launch that finds a game it can reuse joins it. `--launch` on any other

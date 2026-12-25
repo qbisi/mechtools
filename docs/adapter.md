@@ -76,7 +76,7 @@ Library/Application Support/Steam/steamapps/common/Mechabellum/Mechabellum.app/C
 so no caller assembles that command:
 
 ```sh
-mechtools game start
+mct game start
 ```
 
 The equivalent by hand:
@@ -344,7 +344,7 @@ captured rows do not answer exactly the requested channels fails the recording
 with `capture_failed`, and aborting or eviction cleans up the temporary probe
 staging directory. A channel whose hooks could not be resolved is refused before
 arming, naming the channel and why. Query sidecar probes alongside the `.mcfr`
-with `mechtools probe query` (or `mct probe query`).
+with `mct probe query`.
 
 `target_refs` records, per unit and tick, the mech's lock and the main skill's
 `lockTarget` and `attackTarget`. Beside them, `skill_state` names the class of
@@ -700,7 +700,7 @@ Converting these partial replays to match documents is a separate task.
 ### tournament
 
 An online-only API for tournament history and the game's server replay
-downloader, exposed through `mechtools game tournament`. Each action owns
+downloader, exposed through `mct game tournament`. Each action owns
 one scheduler turn, yields to higher levels, and waits at most 65 seconds,
 including online login and the native response.
 Download preparation also waits for the native `TryLoadReplay(false)` cache load.

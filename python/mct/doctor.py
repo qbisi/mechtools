@@ -115,7 +115,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     if diag["knowledge_stale"]:
         print(
-            f"  WARNING: knowledge base is STALE; run `mct decomp rules-anchors --since {diag['knowledge_version']}`",
+            f"  WARNING: knowledge base is STALE; run `mct rules anchors --since {diag['knowledge_version']}`",
             file=sys.stderr,
         )
     links = diag["agent_links"]

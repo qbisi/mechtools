@@ -28,7 +28,9 @@ from . import replay, rpc as mechcore_rpc
 
 def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+        prog="mct corpus export",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("--mechcore", type=Path, default=None)
     parser.add_argument("--version", help="the game version to convert (default: this checkout's)")

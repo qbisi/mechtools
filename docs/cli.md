@@ -1,14 +1,21 @@
-# mechtools command line
+# `mct` native command contract
 
 ## Scope
 
-Commands that need live capture acquire a
-[session](session.md) under the [Adapter protocol](adapter.md). The protocol
-is versioned because a running game may hold an older library.
+`mct` is the single user-facing CLI for `mechtools`. Native commands (`game`,
+`capture`, `fixtures`, `probe query`, and `bench game`) are executed by the
+internal Rust backend (`~/.local/share/mechtools/bin/mechtools`) via `execve`.
+Commands that need live capture acquire a [session](session.md) under the
+[Adapter protocol](adapter.md). The protocol is versioned because a running
+game may hold an older library.
+
+Every command level supports `-h`, `--help`, and `help` (`mct help <path...>`)
+with exit code `0`, output on stdout, full command path in `usage:`, and no
+filesystem or game-process side effects.
 
 ## `capture`
 
-`mechtools capture <in> --to <mcfr|fight> <out>`
+`mct capture <in> --to <mcfr|fight> <out>`
 [`--seed <i32>`] [`--round <n>`] [`--probe a,b`] [`--level <0-4>`]
 [`--force`] [`--expanded`] [`--format json|yaml|text`]
 
@@ -42,7 +49,7 @@ refusal names the fields.
 
 ## `probe query`
 
-`mechtools probe query [<recording.mcfr> | <probe-dir>]`
+`mct probe query [<recording.mcfr> | <probe-dir>]`
 [`--probes [<alias>=]<dir>`]...
 (`--sql <sql>` | `--sql-file <path>` | `--schema`)
 [`--param <name=value>`]... [`--allow-hash-mismatch`]
@@ -50,7 +57,7 @@ refusal names the fields.
 
 Runs SQL queries in an in-memory SQLite engine over pure MCFR recordings
 joined with sidecar `<stem>.probes/` directories, or over standalone probe
-directories. The same command is exposed through `mct probe query`.
+directories.
 
 - Passing `<recording.mcfr>` loads all pure MCFR tables (including `ev_*`
   views, `meta`, `fight`, `layout`, `layout_units`, `settlement_*`, and
@@ -77,21 +84,20 @@ a replacement. Run names default to `GAME_VERSION`. Use the same `--run NAME`
 throughout a batch. All actions accept `--json` for JSON Lines.
 
 ```sh
-tools=mechtools
-"$tools" fixtures plan --all
-"$tools" fixtures run --all --level 0 --jobs 4
-"$tools" fixtures status
-"$tools" fixtures status --diffs
-"$tools" fixtures diff PATH [--fields GROUPS] [--tick N]
-"$tools" fixtures retry
-"$tools" fixtures review
-"$tools" fixtures review --group GROUP
-"$tools" fixtures review --fixture PATH
-"$tools" fixtures review --accept DIGEST
-"$tools" fixtures review --group GROUP --accept GROUP_DIGEST
-"$tools" fixtures review --accept GROUP1=DIGEST1 --accept GROUP2=DIGEST2
-"$tools" fixtures apply --approved
-"$tools" fixtures gc [--dry-run]
+mct fixtures plan --all
+mct fixtures run --all --level 0 --jobs 4
+mct fixtures status
+mct fixtures status --diffs
+mct fixtures diff PATH [--fields GROUPS] [--tick N]
+mct fixtures retry
+mct fixtures review
+mct fixtures review --group GROUP
+mct fixtures review --fixture PATH
+mct fixtures review --accept DIGEST
+mct fixtures review --group GROUP --accept GROUP_DIGEST
+mct fixtures review --accept GROUP1=DIGEST1 --accept GROUP2=DIGEST2
+mct fixtures apply --approved
+mct fixtures gc [--dry-run]
 ```
 
 Replace uppercase operands with values from the previous reports. Choose
@@ -173,26 +179,26 @@ run `scripts/check/check-scripts.sh` independently before delivery.
 
 ## `game`
 
-Use `capture` to record a layout, fight, match or native replay. The `game`
+Use `mct capture` to record a layout, fight, match or native replay. The `game`
 namespace drives the running game process directly:
 
-- [`mechtools game start [--gui] [--online] [--level <0-4>]`](session.md#mechtools)
+- [`mct game start [--gui] [--online] [--level <0-4>]`](session.md#mechtools)
   starts or reuses a game and leaves it at the main menu. The default launch is
   headless and offline. Use `--gui` for a window or `--online` for network
   access.
-- `mechtools game status [--level <0-4>]` prints the current game status
+- `mct game status [--level <0-4>]` prints the current game status
   alongside the shared `queue` snapshot from a running game.
-- `mechtools game stop [--match] [--level <0-4>]` stops the running game
+- `mct game stop [--match] [--level <0-4>]` stops the running game
   (`quit_game`), or exits the active replay or spectated match (`quit_match`)
   when `--match` is passed.
-- `mechtools game watch [--output-dir <dir>] [--wait-for-scene-seconds <n>] [--entry-timeout-seconds <n>] [--level <0-4>]`
+- `mct game watch [--output-dir <dir>] [--wait-for-scene-seconds <n>] [--entry-timeout-seconds <n>] [--level <0-4>]`
   captures a live standard 1v1 through `record_watch_replay`. It starts an
   online game if none is running, enters rooms displayed at round 2 or later,
   writes the available partial native replay to `work/watch/` by default as
   `BattleID-rN.grbr`, and leaves immediately. `--output-dir` accepts a relative
   or absolute directory. Duplicate rounds are skipped and rooms cool down for
   60 seconds after leaving.
-- `mechtools game tournament <list|page|download> [options] [--level <0-4>]`
+- `mct game tournament <list|page|download> [options] [--level <0-4>]`
   exposes the Adapter's online `tournament` operation and starts an online game
   if none is running:
   - `list` prints the retained tournament list and replay server base URLs.
@@ -215,22 +221,21 @@ and 5 means `failed`.
 
 None.
 
-## Single-fight timing
+## `bench` (single-fight timing)
 
-Run `cargo build --release` in both checkouts. The script uses the standard
-Mechcore binary and the locally built Mechtools CLI and sibling Adapter.
-From the Mechtools checkout, choose a fresh output directory.
+Ensure release builds of `mechcore` and the native backend are available, then
+choose a fresh output directory:
 
 ```sh
-uv run --no-project scripts/benchmark.py --core ~/mechcore/target/release/mechcore \
-  --pack ~/mechcore/packs/mechabellum --output /tmp/fight-pilot-p4 \
+mct bench run --core ~/mechcore/target/release/mechcore \
+  --pack ~/mechpacks/packs/mechabellum --output /tmp/fight-pilot-p4 \
   --parallel 4 --warmup 3 --repeat 20 \
   ~/mechpacks/tests/mechabellum/corpus/67158166-r5.yaml
 ```
 
 `--parallel N` sets the worker limit of a single resident `mechcore rpc`
 process (default 1). Only one request is in flight. For each pinned game
-fight, the script prepares an empty-action State using RPC convert. It
+fight, `mct bench run` prepares an empty-action State using RPC convert. It
 supports current-round area releases and rejects other skill shapes.
 Qualification compares the full game and simulator Layout recordings with
 the pin. Each measured RPC simulate request uses the default outcome and
@@ -244,8 +249,7 @@ are reported separately in summary.json. Negative pairs in samples.jsonl
 are warmups. The manifest records the effective thread limit and pack.
 
 Add `--calibrate` to record benchmark, bare, benchmark blocks separately.
-A single prepared replay can also be timed with
-`MECHTOOLS_GAME_MODE=bare target/release/mechtools benchmark-game /absolute/file.grbr --round 5`
-or with mode `benchmark`. Switching modes may retire an idle managed game.
-Use `target/release/mechtools game start --level 0` to return to recording
-before the timing session expires.
+A single prepared replay can also be timed directly with
+`mct bench game /absolute/file.grbr --round 5 --mode bare` or `--mode benchmark`.
+Switching modes may retire an idle managed game. Use `mct game start --level 0`
+to return to capture mode before the timing session expires.

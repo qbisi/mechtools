@@ -1,29 +1,20 @@
-"""Unit tests for `mct probe query` dispatch and binary error handling."""
+"""Unit tests for native Rust backend dispatch (`game`, `capture`, `fixtures`, `probe`, `bench game`)."""
 
 from __future__ import annotations
 
 import contextlib
 import io
 import os
+from pathlib import Path
 import stat
 import tempfile
 import unittest
-from pathlib import Path
 from unittest import mock
 
 from mct import cli
-from mct.probe import query as probe_query
 
 
-class ProbeQueryTest(unittest.TestCase):
-    def test_help_prints_usage_and_exits_zero(self) -> None:
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            with self.assertRaises(SystemExit) as ctx:
-                cli.main(["probe", "query", "--help"])
-        self.assertEqual(ctx.exception.code, 0)
-        self.assertIn("mechtools probe query", buf.getvalue())
-
+class NativeDispatchTest(unittest.TestCase):
     def test_missing_binary_reports_helpful_error(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             missing = Path(tmp) / "no-such-mechtools"
@@ -38,44 +29,45 @@ class ProbeQueryTest(unittest.TestCase):
             self.assertIn("not found", msg)
             self.assertIn("MECHTOOLS_BIN", msg)
 
-    def test_delegates_arguments_and_exit_code_to_tools_bin(self) -> None:
+    def test_delegates_arguments_and_mct_prog_to_native_backend(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             stub = Path(tmp) / "mechtools"
             log = Path(tmp) / "args.txt"
+            prog_log = Path(tmp) / "prog.txt"
             stub.write_text(
-                f"#!/bin/sh\nprintf '%s\\n' \"$@\" > {log!s}\nexit 0\n",
+                f"#!/bin/sh\nprintf '%s' \"$MCT_PROG\" > {prog_log!s}\nprintf '%s\\n' \"$@\" > {log!s}\nexit 0\n",
                 encoding="utf-8",
             )
             stub.chmod(stub.stat().st_mode | stat.S_IXUSR)
+
+            cases = [
+                (
+                    ["probe", "query", "fight.mcfr", "--probes", "sim=sim.probes", "--sql", "SELECT 1"],
+                    ["probe", "query", "fight.mcfr", "--probes", "sim=sim.probes", "--sql", "SELECT 1"],
+                ),
+                (
+                    ["capture", "in.yaml", "--to", "mcfr", "out.mcfr", "--level", "0"],
+                    ["capture", "in.yaml", "--to", "mcfr", "out.mcfr", "--level", "0"],
+                ),
+                (
+                    ["game", "start", "--online", "--level", "0"],
+                    ["game", "start", "--online", "--level", "0"],
+                ),
+                (
+                    ["fixtures", "run", "--all", "--level", "0"],
+                    ["fixtures", "run", "--all", "--level", "0"],
+                ),
+                (
+                    ["bench", "game", "in.grbr", "--round", "5", "--mode", "bare"],
+                    ["bench", "game", "in.grbr", "--round", "5", "--mode", "bare"],
+                ),
+            ]
             with mock.patch.dict(os.environ, {"MECHTOOLS_BIN": str(stub)}):
-                rc = cli.main(
-                    [
-                        "probe",
-                        "query",
-                        "fight.mcfr",
-                        "--probes",
-                        "sim=sim.probes",
-                        "--sql",
-                        "SELECT 1",
-                        "--format",
-                        "json",
-                    ]
-                )
-            self.assertEqual(rc, 0)
-            self.assertEqual(
-                log.read_text(encoding="utf-8").splitlines(),
-                [
-                    "probe",
-                    "query",
-                    "fight.mcfr",
-                    "--probes",
-                    "sim=sim.probes",
-                    "--sql",
-                    "SELECT 1",
-                    "--format",
-                    "json",
-                ],
-            )
+                for argv, expected in cases:
+                    rc = cli.main(argv)
+                    self.assertEqual(rc, 0, f"failed for {argv}")
+                    self.assertEqual(prog_log.read_text(encoding="utf-8"), "mct")
+                    self.assertEqual(log.read_text(encoding="utf-8").splitlines(), expected)
 
     def test_propagates_nonzero_exit_code(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -83,7 +75,7 @@ class ProbeQueryTest(unittest.TestCase):
             stub.write_text("#!/bin/sh\nexit 3\n", encoding="utf-8")
             stub.chmod(stub.stat().st_mode | stat.S_IXUSR)
             with mock.patch.dict(os.environ, {"MECHTOOLS_BIN": str(stub)}):
-                rc = probe_query.main(["fight.mcfr", "--sql", "SELECT 1"])
+                rc = cli.main(["probe", "query", "fight.mcfr", "--sql", "SELECT 1"])
             self.assertEqual(rc, 3)
 
 

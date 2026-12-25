@@ -56,20 +56,11 @@ def render(rows):
     })
 
 
-def main(argv=None):
-    arguments = build_data.arguments(__doc__, lambda parser: parser.add_argument("--check", action="store_true"), argv=argv)
+def run():
     output = catalog_metadata.extract_dir() / "energy_tower_skill_effects.json"
     rows = extract()
     written = render(rows)
-    if arguments.check:
-        if not output.exists() or output.read_text() != written:
-            sys.exit(f"{output} differs from the build's export")
-        print(f"{len(rows)} energy tower skills agree byte for byte")
-    else:
-        output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_text(written)
-        print(f"{len(rows)} energy tower skills -> {output}")
-
-
-if __name__ == "__main__":
-    main()
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(written)
+    print(f"{len(rows)} energy tower skills -> {output}")
+    return 0

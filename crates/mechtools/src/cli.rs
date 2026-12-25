@@ -8,6 +8,14 @@ use std::{path::PathBuf, process::ExitCode};
 
 use serde::Serialize;
 
+/// User-facing program name for help output (`MCT_PROG`, defaulting to `mct`).
+pub(crate) fn program() -> String {
+    std::env::var("MCT_PROG")
+        .ok()
+        .filter(|value| !value.trim().is_empty())
+        .unwrap_or_else(|| "mct".to_owned())
+}
+
 /// Why an operation did not happen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Kind {
@@ -169,6 +177,39 @@ impl Args {
         Self {
             items: items.into_iter().collect(),
         }
+    }
+
+    pub(crate) fn is_empty(&self) -> bool {
+        self.items.is_empty()
+    }
+
+    pub(crate) fn peek(&self) -> Option<&str> {
+        self.items.first().map(String::as_str)
+    }
+
+    /// Whether `-h` or `--help` appears anywhere before `--`.
+    pub(crate) fn wants_help(&self) -> bool {
+        for item in &self.items {
+            if item == "--" {
+                break;
+            }
+            if matches!(item.as_str(), "-h" | "--help") {
+                return true;
+            }
+        }
+        false
+    }
+
+    pub(crate) fn take_first(&mut self) -> Option<String> {
+        if self.items.is_empty() {
+            None
+        } else {
+            Some(self.items.remove(0))
+        }
+    }
+
+    pub(crate) fn push_back(&mut self, value: String) {
+        self.items.push(value);
     }
 
     pub(crate) fn operand(&mut self, what: &str) -> Result<String, Failure> {

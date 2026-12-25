@@ -123,20 +123,9 @@ def render(structure):
     })
 
 
-def main(argv=None):
-    arguments = build_data.arguments(__doc__, lambda parser: parser.add_argument("--check", action="store_true"), argv=argv)
+def run():
     written = render(build_data.container())
-    if arguments.check:
-        if not OUTPUT.exists() or OUTPUT.read_text() != written:
-            print(f"{OUTPUT} differs from the build's export", file=sys.stderr)
-            return 1
-        print(f"{OUTPUT} agrees with the build's export byte for byte")
-        return 0
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(written)
     print(f"towers of build {build_data.build()} -> {OUTPUT}")
     return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

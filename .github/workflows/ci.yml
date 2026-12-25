@@ -45,4 +45,4 @@ jobs:
         env:
           PYTHONPATH: python
           MECHTOOLS_DATA_ROOT: ${{ github.workspace }}/_mechpacks
-        run: python3 -m mct.cli pack rules --check
+        run: python3 -m mct.cli pack terminology --check

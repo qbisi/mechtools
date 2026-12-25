@@ -554,7 +554,7 @@ def run_extractors(staging_dir: Path, build: str, *, verbose: bool = False) -> N
             cm = contextlib.redirect_stdout(captured) if captured is not None else contextlib.nullcontext()
             try:
                 with cm:
-                    rc = module.main(["--build", build])
+                    rc = module.run()
                 if rc not in (None, 0):
                     if captured is not None and captured.getvalue():
                         sys.stdout.write(captured.getvalue())
@@ -576,7 +576,7 @@ def run_extractors(staging_dir: Path, build: str, *, verbose: bool = False) -> N
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="mct pack catalog", description=__doc__)
     parser.add_argument(
         "--build",
         default=None,

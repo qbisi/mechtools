@@ -1,21 +1,8 @@
-"""Print skill rows of the build's `MechSkillGroupData`, one JSON object each.
+"""Read skill rows of the build's `MechSkillGroupData` with FPoint converted to units.
 
-    python3 mct.pack.extract_skills [--build BUILD] 3003001 3002001
-    python3 mct.pack.extract_skills [--build BUILD] --all
-
-The skills a unit or a construction fires are the rows of `MechSkillGroupData`
-in `level0`, one list per kind of skill (`skillDatas`, `projectileSkillDatas`,
-`laserSkillDatas` and the rest), as `mct.build_data` reads them. Each
-row printed carries `kind`, the list it came from, and every FPoint in units,
-already divided by 2^32. `damage` is empty for a unit's skill, because a
-unit's and a construction's damage sit on their own rows in
-`ConfigDataContainer`.
+Used by `mct decomp query skills` and `mct.pack.extract_constructions`.
 """
 
-import json
-import sys
-
-import pathlib
 from .. import build_data
 from ..build_data import ONE
 
@@ -36,22 +23,3 @@ def rows():
         if isinstance(table, list):
             every += [dict(units(row), kind=kind) for row in table]
     return every
-
-
-def main(argv=None):
-    def extra(parser):
-        parser.add_argument("ids", nargs="*", type=int, help="skill ids")
-        parser.add_argument("--all", action="store_true", help="every row")
-
-    arguments = build_data.arguments(__doc__, extra, argv=argv)
-    if not arguments.all and not arguments.ids:
-        sys.exit("name skill ids, or --all")
-    wanted = None if arguments.all else set(arguments.ids)
-    for row in rows():
-        if wanted is None or row["id"] in wanted:
-            print(json.dumps(row, ensure_ascii=False))
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

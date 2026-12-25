@@ -95,8 +95,7 @@ def write_localization(terms, officers, commander_skills, equipment, technologie
     catalog_metadata.write_staging(LOCALIZATION, doc)
 
 
-def main(argv=None):
-    build_data.arguments(__doc__, argv=argv)
+def run():
     terms = build_data._terms()
     items = catalog_metadata.load_staging(OUT / "reinforce_items.json")["items"]
     held = {row["id"] for row in items if row["kind"] == "officer"} | {
@@ -197,7 +196,4 @@ def main(argv=None):
         f"{len(blueprints)} blueprints, {len(skills)} energy tower skills, "
         f"{len(commander_skills)} commander skills, {len(equipment)} equipment"
     )
-
-
-if __name__ == "__main__":
-    main()
+    return 0

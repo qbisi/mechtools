@@ -487,8 +487,7 @@ def write_economy(structure, contraptions, config):
     })
 
 
-def main(argv=None):
-    build_data.arguments(__doc__, argv=argv)
+def run():
     structure = build_data.container()
     cards = {row["id"]: row for row in structure["cardDatas"]}
     levels = {row["id"]: row for row in structure["mechExpDatas"]}
@@ -596,7 +595,4 @@ def main(argv=None):
     for path in (UNIT_TECHS, UNIT_PRICES, UNIT_EXPERIENCE, REACTOR_DAMAGE, COMMANDER_SKILLS,
                  REINFORCE, UNIT_REINFORCEMENTS, ADVANCE_TEAMS, OFFICERS, ECONOMY):
         print(f"wrote {path}")
-
-
-if __name__ == "__main__":
-    main()
+    return 0

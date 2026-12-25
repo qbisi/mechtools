@@ -53,12 +53,24 @@ pub(crate) enum Mode {
 }
 
 /// How a launched game runs.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Launch {
     /// No window and no graphics device.
     pub(crate) headless: bool,
     /// No network at all, Steam's included.
     pub(crate) offline: bool,
+    /// Adapter instrumentation mode (`capture`, `bare`, or `benchmark`).
+    pub(crate) mode: &'static str,
+}
+
+impl Default for Launch {
+    fn default() -> Self {
+        Self {
+            headless: false,
+            offline: false,
+            mode: "capture",
+        }
+    }
 }
 
 impl Launch {
@@ -69,6 +81,7 @@ impl Launch {
         Ok(Self {
             headless: !arguments.flag("--gui")?,
             offline: !arguments.flag("--online")?,
+            mode: "capture",
         })
     }
 }
@@ -344,6 +357,7 @@ async fn launch(
         .env(LINGER_ENV, LINGER.as_secs().to_string())
         .env("MECHCORE_ADAPTER_SOCKET", endpoint)
         .env("MECHCORE_PACK", crate::pack::resolve_pack_dir())
+        .env("MECHTOOLS_GAME_MODE", how.mode)
         .stdin(Stdio::null())
         .stdout(Stdio::from(file))
         .stderr(Stdio::from(errors))
@@ -387,7 +401,7 @@ fn unfit(game: Option<&GameIdentity>, how: Launch) -> Result<Option<String>, Box
     let Some(game) = game.filter(|game| game.linger_seconds.is_some()) else {
         return Ok(None);
     };
-    if game.mode != std::env::var("MECHTOOLS_GAME_MODE").unwrap_or_else(|_| "capture".into()) {
+    if game.mode != how.mode {
         return Ok(Some("different instrumentation mode".into()));
     }
     if game.adapter != adapter_digest(&adapter_dylib()?)? {
@@ -750,14 +764,16 @@ mod tests {
             read(&[]).unwrap(),
             Launch {
                 headless: true,
-                offline: true
+                offline: true,
+                mode: "capture",
             }
         );
         assert_eq!(
             read(&["--gui", "--online"]).unwrap(),
             Launch {
                 headless: false,
-                offline: false
+                offline: false,
+                mode: "capture",
             }
         );
         assert!(read(&["--headless"]).is_err());

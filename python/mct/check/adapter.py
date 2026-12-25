@@ -1,6 +1,6 @@
 """Static check of Adapter IL2CPP class, field, method, and container lookups against dump.cs.
 
-    mct decomp adapter-check [--build BUILD] [--json]
+    mct check adapter [--build BUILD] [--json]
 
 Reads `mechcore-tools/crates/adapter/src/**/*.rs` and checks every literal class,
 field, method, and Dictionary/SyncDictionary lookup against
@@ -18,7 +18,7 @@ import re
 import sys
 
 from .. import env
-from . import dump_cs
+from ..decomp import dump_cs
 
 CLASS_RE = re.compile(
     r'\.class\(\s*"([^"]+)"\s*,\s*"([^"]*)"\s*,\s*"([^"]+)"\s*\)',
@@ -212,7 +212,7 @@ def scan_adapter(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="mct check adapter", description=__doc__)
     parser.add_argument(
         "--build",
         help="build directory under work/decomp/ (defaults to GAME_VERSION)",

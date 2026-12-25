@@ -67,7 +67,7 @@ def reads(database: sqlite3.Connection, type_name: str, method: str) -> list[str
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="mct decomp fight-structure", description=__doc__)
     parser.add_argument("--index", default=None)
     arguments = parser.parse_args(argv)
     index = pathlib.Path(arguments.index) if arguments.index else default_index()

@@ -184,8 +184,7 @@ def render(entries, skills):
     return catalog_metadata.dump_staging(doc)
 
 
-def main(argv=None):
-    build_data.arguments(__doc__, argv=argv)
+def run():
     named = catalog_footprints()
     entries = []
     for row in sorted(rows(), key=lambda row: row["id"]):
@@ -231,7 +230,3 @@ def entry(row, named):
     for field in FLAGS:
         body[snake(field)] = row[field]
     return body
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

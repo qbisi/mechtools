@@ -1,6 +1,6 @@
 """Read the effects the game flies for its weapons, which the player's shots follow.
 
-    uv run --project mechcore-tools --extra assets mct pack shot-effects [effect...]
+    mct assets shot-effects [effect...]
 
 A weapon's projectile in the game is an effect prefab, mostly particle
 systems whose textures are grey and whose colours, sizes and stretch are the
@@ -48,7 +48,7 @@ def scalar(curve):
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(prog="mct assets shot-effects", description=__doc__.splitlines()[0])
     parser.add_argument("effects", nargs="*", default=EFFECTS)
     parser.add_argument("--data", type=Path, default=None, help="the game's Data directory")
     arguments = parser.parse_args(argv)

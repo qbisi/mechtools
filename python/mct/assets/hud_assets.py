@@ -1,7 +1,7 @@
 """Extract native HUD text and sprites for the offline player (`apps/mechbench/web/public/player/`).
 
-    uv run --project mechcore-tools --extra assets mct pack assets [--check] [--out DIR]
-    mct pack assets --only officers [--check] [--out DIR]
+    mct assets hud [--check] [--out DIR]
+    mct assets hud --only officers [--check] [--out DIR]
 
 Generates and checks:
 - `officers.json`: OfficerData English names and resolved descriptions.
@@ -266,7 +266,7 @@ def arguments(parser) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_data.arguments(__doc__, arguments, argv=argv)
+    args = build_data.arguments(__doc__, arguments, argv=argv, prog="mct assets hud")
     targets = set(args.only)
     out_dir = args.output_dir or env.default_player_out()
     data_dir = env.steam_data_dir(args.data)

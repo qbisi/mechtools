@@ -2,7 +2,7 @@
 
 Run on the machine with the installed game and its matching local data export:
 
-    nix-shell -p potrace --run 'uv run --project mechcore-tools --extra assets mct pack skill-icons [--out DIR]'
+    nix-shell -p potrace --run 'mct assets skill-icons [--out DIR]'
 
 Requires UnityPy, Pillow and Potrace. Original bitmaps and intermediate traces
 stay under work/player/skill-icons/. --check compares the generated module
@@ -101,7 +101,7 @@ def commands(svg, size, bounds):
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_data.arguments(__doc__, arguments, argv=argv)
+    args = build_data.arguments(__doc__, arguments, argv=argv, prog="mct assets skill-icons")
     import UnityPy  # noqa: PLC0415
     from PIL import Image  # noqa: PLC0415
 
@@ -158,7 +158,7 @@ def main(argv: list[str] | None = None) -> int:
     source = "\n".join(lines)
     if args.check:
         if not output.exists() or output.read_text(encoding="utf-8") != source:
-            sys.exit("skill-icons.js differs; rerun `mct pack skill-icons`")
+            sys.exit("skill-icons.js differs; rerun `mct assets skill-icons`")
     else:
         out_dir.mkdir(parents=True, exist_ok=True)
         output.write_text(source, encoding="utf-8")

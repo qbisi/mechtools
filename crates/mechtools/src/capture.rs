@@ -59,8 +59,37 @@ struct Request {
     probe: Vec<mechcore_protocol::ProbeChannel>,
 }
 
+fn capture_help(program: &str) -> String {
+    format!(
+        "\
+usage: {program} capture <file> --to <mcfr|fight> <out>
+                         [--seed <i32>] [--round <n>] [--probe <c,...>]
+                         [--level <0-4>] [--force] [--expanded]
+                         [--format json|yaml|text]
+
+Fight a layout, match, fight, or native GRBR replay in the live game and write
+an MCFR recording or fight document.
+
+Options:
+  --to <mcfr|fight>          Target artifact kind (required)
+  --seed <i32>               Seed override (layouts only)
+  --round <n>                Round selector (matches and GRBR replays only)
+  --probe <c,...>            Sidecar probe channels (--to mcfr only)
+  --level <0-4>              Queue priority level
+  --force                    Overwrite an existing output file
+  --expanded                 Emit expanded YAML (--to fight only)
+  --format <json|yaml|text>  Report output format (--to fight only)
+  -h, --help                 Show this help message and exit
+"
+    )
+}
+
 /// Reads `capture <in> --to <mcfr|fight> <out>` off a command line.
 pub(crate) fn run(arguments: Args) -> Outcome {
+    if arguments.is_empty() || arguments.wants_help() || arguments.peek() == Some("help") {
+        print!("{}", capture_help(&crate::cli::program()));
+        return Ok(Verdict::Yes);
+    }
     let (request, level) = parse(arguments)?;
     let (from, bytes) = read_file(&request.input)?;
     validate(&request, from)?;

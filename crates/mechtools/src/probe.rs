@@ -29,14 +29,70 @@ use flatten::{Column, Table};
 
 const DEFAULT_PROBE_ALIAS: &str = "probe";
 
-/// Dispatches `mechtools probe <subcommand>`.
+fn probe_help(program: &str) -> String {
+    format!(
+        "\
+usage: {program} probe <subcommand> [args...]
+
+probe subcommands:
+  query   Query pure MCFR recordings joined with sidecar probe directories
+
+Run `{program} probe <subcommand> --help` for options.
+"
+    )
+}
+
+fn probe_query_help(program: &str) -> String {
+    format!(
+        "\
+usage: {program} probe query [<recording.mcfr> | <probe-dir>]
+                             [--probes [<alias>=]<dir>]...
+                             (--sql <sql> | --sql-file <path> | --schema)
+                             [--param <name=value>]...
+                             [--allow-hash-mismatch]
+                             [--format text|json|yaml]
+
+Run SQL queries in an in-memory SQLite engine over pure MCFR recordings joined
+with sidecar `<stem>.probes/` directories, or over standalone probe directories.
+
+Options:
+  --probes [<alias>=]<dir>   Attach a probe directory (repeatable; default alias: probe)
+  --sql <sql>                SQL statement to execute
+  --sql-file <path>          Read SQL statement from file
+  --schema                   Print available tables and columns
+  --param <name=value>       Bind a named SQL parameter (repeatable)
+  --allow-hash-mismatch      Skip recording_result_hash check against recording meta
+  --format <text|json|yaml>  Output format (default: text)
+  -h, --help                 Show this help message and exit
+"
+    )
+}
+
+/// Dispatches `probe <subcommand>`.
 pub(crate) fn run(mut arguments: Args) -> Outcome {
-    let subcommand = arguments.operand("a probe subcommand: query")?;
+    let program = crate::cli::program();
+    if arguments.is_empty() || matches!(arguments.peek(), Some("-h" | "--help")) {
+        print!("{}", probe_help(&program));
+        return Ok(Verdict::Yes);
+    }
+    let mut subcommand = arguments.operand("a probe subcommand: query")?;
+    if subcommand == "help" {
+        let Some(next) = arguments.take_first() else {
+            print!("{}", probe_help(&program));
+            return Ok(Verdict::Yes);
+        };
+        arguments.push_back("--help".to_owned());
+        subcommand = next;
+    }
     if subcommand != "query" {
         return Err(Failure::usage(format!(
             "probe has no subcommand {subcommand:?}; expected \"query\""
         )))
         .map_err(|failure| failure.at("probe"));
+    }
+    if arguments.wants_help() {
+        print!("{}", probe_query_help(&program));
+        return Ok(Verdict::Yes);
     }
     run_query(arguments).map_err(|failure| failure.at("probe.query"))
 }

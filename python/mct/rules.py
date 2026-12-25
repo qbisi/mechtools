@@ -5,6 +5,7 @@
     mct rules path [TOPIC]
     mct rules grep PATTERN
     mct rules show TOPIC
+    mct rules anchors [--since OLD] [--build NEW]
 """
 
 from __future__ import annotations
@@ -14,8 +15,7 @@ from pathlib import Path
 import re
 import sys
 
-from . import env
-from .decomp import rules_anchors
+from . import env, rules_anchors
 
 
 def freshness_report() -> tuple[str | None, str | None, str | None, bool]:
@@ -38,7 +38,7 @@ def warn_if_stale() -> bool:
     if stale:
         print(
             f"warning: STALE knowledge base (knowledge={kver}, target={tver}); "
-            f"run `mct decomp rules-anchors --since {kver}` to inspect drift",
+            f"run `mct rules anchors --since {kver}` to inspect drift",
             file=sys.stderr,
         )
     return stale
@@ -69,7 +69,7 @@ def _cmd_status(_args: argparse.Namespace) -> int:
     if stale:
         print(
             f"status        : STALE (knowledge={kver}, target={tver}) — "
-            f"run `mct decomp rules-anchors --since {kver}`"
+            f"run `mct rules anchors --since {kver}`"
         )
         return 1
     if kver is None:

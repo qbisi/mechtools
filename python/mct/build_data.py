@@ -144,9 +144,16 @@ def configured_build(data_root: pathlib.Path | None = None) -> str:
         sys.exit(str(exc))
 
 
-def arguments(description: str, extra=None, argv: list[str] | None = None) -> argparse.Namespace:
+def arguments(
+    description: str,
+    extra=None,
+    argv: list[str] | None = None,
+    *,
+    prog: str | None = None,
+) -> argparse.Namespace:
     """Parse `--build`, `--data-root`, and whatever else a command adds; select the build."""
     parser = argparse.ArgumentParser(
+        prog=prog,
         description=description,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )

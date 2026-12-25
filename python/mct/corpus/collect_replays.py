@@ -1,6 +1,6 @@
 """Collect available partial matches from live standard 1v1 matches.
 
-Each capture is one ``mechtools game watch`` at level 0, the lowest,
+Each capture is one ``mct game watch`` at level 0, the lowest,
 so anything else takes the machine from the collector: a client of a higher
 level ends the watch in progress at its next poll, the game returns to the
 main menu, and the collector stops, leaving that game to its claimant. The
@@ -41,7 +41,9 @@ from . import replay, rpc as corpus_rpc
 
 def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+        prog="mct corpus collect",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("--mechcore", type=Path, default=None)
     parser.add_argument("--mechtools", "--mechcore-tools", dest="mechcore_tools", type=Path, default=None)

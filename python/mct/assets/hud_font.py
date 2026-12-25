@@ -1,6 +1,6 @@
 """Subset the native HUD's Xolonium Regular font for offline numeric text.
 
-    uv run --project mechcore-tools --extra font mct pack hud-font [--out DIR] [--check]
+    mct assets font [--out DIR] [--check]
 
 Writes `hud-font.css` (defaulting to `<data_root>/apps/mechbench/web/public/player/hud-font.css`).
 Only numeric glyphs and original font metadata are retained. No UI artwork is
@@ -32,7 +32,7 @@ def arguments(parser) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_data.arguments(__doc__, arguments, argv=argv)
+    args = build_data.arguments(__doc__, arguments, argv=argv, prog="mct assets font")
     import UnityPy  # noqa: PLC0415
     from fontTools import subset  # noqa: PLC0415
     from fontTools.ttLib import TTFont  # noqa: PLC0415
@@ -80,7 +80,7 @@ def main(argv: list[str] | None = None) -> int:
     ])
     if args.check:
         if not output.exists() or output.read_text(encoding="utf-8") != result:
-            sys.exit("HUD numeric font differs; regenerate it with `mct pack hud-font`")
+            sys.exit("HUD numeric font differs; regenerate it with `mct assets font`")
     else:
         out_dir.mkdir(parents=True, exist_ok=True)
         output.write_text(result, encoding="utf-8")

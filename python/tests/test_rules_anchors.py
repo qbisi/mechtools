@@ -1,4 +1,4 @@
-"""Unit tests for `mct.decomp.rules_anchors` section and anchor parsing."""
+"""Unit tests for `mct.rules_anchors` section and anchor parsing."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from mct.decomp import rules_anchors
+from mct import rules_anchors
 
 
 class RulesAnchorsParsingTest(unittest.TestCase):

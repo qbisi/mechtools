@@ -85,14 +85,10 @@ def extract(structure):
                 prevented=prevented, unit_costs=unit_costs)
 
 
-def main(argv=None):
-    build_data.arguments(__doc__, argv=argv)
+def run():
     inputs = extract(build_data.container())
     from . import catalog_metadata
 
     output = catalog_metadata.extract_dir() / "reinforcements.json"
     catalog_metadata.write_staging(output, inputs)
-
-
-if __name__ == '__main__':
-    main()
+    return 0

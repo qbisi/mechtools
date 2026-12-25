@@ -637,8 +637,7 @@ def attack_data(unit, kind, skill, base_damage, attack_angle, angle_absent=None)
     return out
 
 
-def main(argv=None):
-    arguments = build_data.arguments(__doc__, lambda parser: parser.add_argument("--check", action="store_true"), argv=argv)
+def run():
     structure = build_data.container()
     mechs = {row["id"]: row for row in structure["mechDatas"]}
     cards = {row["mechID"]: row for row in structure["cardDatas"]}
@@ -676,7 +675,7 @@ def main(argv=None):
     }
     for uid, name in catalog_metadata.SPAWNED_UNIT_NAMES.items():
         files[uid] = UNITS / f"{name}.json"
-    written, differing = 0, []
+    written = 0
     for unit, path in sorted(files.items()):
         type_name = build_data.snake(names[unit]["en"])
         if path.stem != type_name:
@@ -693,12 +692,8 @@ def main(argv=None):
         }
         text = render(mechs[unit], cards[unit], kind, skill, rvos[mechs[unit]["prefabName"]], type_name,
                       extra_weapons, unit in summoned)
-        if arguments.check:
-            if not path.exists() or path.read_text(encoding="utf-8") != text:
-                differing.append(path.name)
-        else:
-            path.write_text(text, encoding="utf-8")
-            written += 1
+        path.write_text(text, encoding="utf-8")
+        written += 1
     unconfigured = [
         f"{unit} {names.get(unit, {}).get('en', '?')}"
         for unit, card in sorted(cards.items())
@@ -707,15 +702,5 @@ def main(argv=None):
     ]
     if unconfigured:
         print(f"units the build fields missing from {UNITS}: {', '.join(unconfigured)}")
-    if arguments.check:
-        if differing:
-            print(f"differ from build {build_data.build()}: {', '.join(differing)}", file=sys.stderr)
-            return 1
-        print(f"{len(files)} unit configurations agree with build {build_data.build()}")
-        return 0
     print(f"{written} unit configurations from build {build_data.build()} -> {UNITS}")
     return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

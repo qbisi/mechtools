@@ -1,4 +1,4 @@
-"""Unit tests for `mct.decomp.dump_cs` and deduplicated `adapter_check`."""
+"""Unit tests for `mct.decomp.dump_cs` and `mct.check.adapter`."""
 
 from __future__ import annotations
 
@@ -6,7 +6,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from mct.decomp import adapter_check, dump_cs
+from mct.check import adapter as adapter_check
+from mct.decomp import dump_cs
 
 SAMPLE_DUMP = """\
 // Image 0: GRCore.dll - 0

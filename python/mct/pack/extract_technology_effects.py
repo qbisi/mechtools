@@ -516,8 +516,7 @@ def crosscheck(rows: dict[int, dict]) -> tuple[int, int, list[str]]:
     return checked, len(rows), disagreed
 
 
-def main(argv=None) -> int:
-    build_data.arguments(__doc__, argv=argv)
+def run() -> int:
     owners = technologies()
     every = rows_by_id()
     rows = {}
@@ -644,7 +643,3 @@ def main(argv=None) -> int:
         f" times the rank"
     )
     return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

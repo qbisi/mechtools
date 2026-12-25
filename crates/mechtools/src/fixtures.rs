@@ -16,7 +16,134 @@ use std::{
 };
 use store::{Inputs, Ledger, digest, file_hash};
 
-pub(super) fn run(args: Args) -> Outcome {
+fn fixtures_help(program: &str) -> String {
+    format!(
+        "\
+usage: {program} fixtures <action> [options] [<paths>...]
+
+Run, diff, review, apply, and garbage-collect the tracked fixture alignment ledger.
+
+Actions:
+  plan     Validate inputs and report cache coverage
+  run      Record live-game and simulator runs into work/fixtures/index.sqlite
+  retry    Re-run unfinished, failed, divergent, or simulation-only fixtures
+  status   Show run counts, failures, or clustered SIM_DIFF summaries (--diffs)
+  diff     Run `mechcore diff` on cached game vs simulator recordings for one fixture
+  review   Inspect grouped update candidates and record approvals (--accept)
+  apply    Preflight and write approved candidate updates (--approved)
+  gc       Remove unreferenced cached recordings and orphaned probe sidecars
+
+Run `{program} fixtures <action> --help` for action options.
+"
+    )
+}
+
+fn fixture_action_help(program: &str, action: &str) -> Option<String> {
+    let text = match action {
+        "plan" => format!(
+            "\
+usage: {program} fixtures plan (--all | <paths>... | --fixture <path>)
+                               [--run <name>] [--mechcore <path>] [--probe <c,...>]
+                               [--simulate-only] [--json]
+
+Check fixture documents and count matching cache entries without running jobs.
+"
+        ),
+        "run" => format!(
+            "\
+usage: {program} fixtures run (--all | <paths>... | --fixture <path>)
+                              [--run <name>] [--jobs <1-64>] [--level <0-4>]
+                              [--mechcore <path>] [--probe <c,...>]
+                              [--simulate-only] [--force] [--json]
+
+Execute live-game captures and offline simulator workers for selected fixtures.
+"
+        ),
+        "retry" => format!(
+            "\
+usage: {program} fixtures retry [--all | <paths>... | --fixture <path>]
+                                [--run <name>] [--jobs <1-64>] [--level <0-4>]
+                                [--mechcore <path>] [--probe <c,...>]
+                                [--simulate-only] [--force] [--json]
+
+Retry unfinished, failed, divergent, or simulation-only paths from the run.
+"
+        ),
+        "status" => format!(
+            "\
+usage: {program} fixtures status [<paths>... | --fixture <path>]
+                                 [--run <name>] [--diffs] [--mechcore <path>] [--json]
+
+Show run counts and failures, or cluster SIM_DIFF entries with --diffs.
+"
+        ),
+        "diff" => format!(
+            "\
+usage: {program} fixtures diff <path> [--run <name>] [--fields <groups>]
+                               [--tick <n>] [--mechcore <path>] [--json]
+
+Invoke `mechcore diff` on the cached game and simulator recordings for one fixture.
+"
+        ),
+        "review" => format!(
+            "\
+usage: {program} fixtures review [<paths>... | --fixture <path>]
+                                 [--run <name>] [--group <name>]...
+                                 [--accept <digest|group=digest>]... [--json]
+
+Inspect grouped fixture update candidates and record review approvals.
+"
+        ),
+        "apply" => format!(
+            "\
+usage: {program} fixtures apply --approved [<paths>... | --fixture <path>]
+                                [--run <name>] [--mechcore <path>] [--json]
+
+Preflight and atomically write approved fixture candidate updates.
+"
+        ),
+        "gc" => format!(
+            "\
+usage: {program} fixtures gc [--dry-run] [--json]
+
+Delete cached .mcfr files and orphaned probe sidecars unreferenced by any run.
+"
+        ),
+        _ => return None,
+    };
+    Some(text)
+}
+
+pub(super) fn run(mut args: Args) -> Outcome {
+    let program = crate::cli::program();
+    if args.is_empty() || matches!(args.peek(), Some("-h" | "--help")) {
+        print!("{}", fixtures_help(&program));
+        return Ok(crate::cli::Verdict::Yes);
+    }
+    if args.peek() == Some("help") {
+        let _ = args.take_first();
+        let Some(action) = args.take_first() else {
+            print!("{}", fixtures_help(&program));
+            return Ok(crate::cli::Verdict::Yes);
+        };
+        if let Some(help) = fixture_action_help(&program, &action) {
+            print!("{help}");
+            return Ok(crate::cli::Verdict::Yes);
+        }
+        return Err(Failure::usage(
+            "expected plan, run, status, diff, retry, review, apply or gc",
+        ));
+    }
+    if args.wants_help() {
+        let action = args.operand("fixture action")?;
+        if let Some(help) = fixture_action_help(&program, &action) {
+            print!("{help}");
+            return Ok(crate::cli::Verdict::Yes);
+        }
+        return Err(Failure::usage(
+            "expected plan, run, status, diff, retry, review, apply or gc",
+        ));
+    }
     let opts = Options::parse(args)?;
     execute(&opts)
         .map(Into::into)

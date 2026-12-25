@@ -1,8 +1,8 @@
 """Fetch the corpus and publish collected match documents.
 
-    mct corpus replay sync
-    mct corpus replay path [VERSION]
-    mct corpus replay publish [--source work/watch] [--dry-run]
+    mct corpus sync
+    mct corpus path [VERSION]
+    mct corpus publish [--source work/watch] [--dry-run]
 
 The public qbisi/mechcore-replay repository is read at master
 under work/replay. New data is match YAML under matches/<build>/,
@@ -66,7 +66,7 @@ def path(version: str | None) -> None:
     version = version or build_data.configured_build()
     directory = destination() / "matches" / version
     if not directory.is_dir():
-        fail(f"no matches of {version} under work/replay; run `mct corpus replay sync`")
+        fail(f"no matches of {version} under work/replay; run `mct corpus sync`")
     print(directory)
 
 
@@ -477,7 +477,11 @@ def publish(source, dry_run, *, mechcore=None):
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        prog="mct corpus",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("sync")
     directory = commands.add_parser("path")

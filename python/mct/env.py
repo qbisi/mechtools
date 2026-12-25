@@ -262,23 +262,34 @@ def mechcore_bin(explicit: Path | str | None = None, *, data: Path | str | None 
     return data_root(data) / "target/release/mechcore"
 
 
+def share_tools_bin() -> Path:
+    """Internal native `mechtools` binary location installed by `scripts/setup.sh`."""
+    return Path.home() / ".local" / "share" / "mechtools" / "bin" / "mechtools"
+
+
 def tools_bin(explicit: Path | str | None = None) -> Path:
-    """Locate `mechtools`: explicit -> MECHTOOLS_BIN/MECHCORE_TOOLS_BIN -> PATH -> `<tools_root>/target/release/mechtools`."""
+    """Locate the native `mechtools` backend:
+    explicit -> MECHTOOLS_BIN/MECHCORE_TOOLS_BIN -> ~/.local/share/mechtools/bin/mechtools
+    -> cargo_target_dir/release/mechtools -> PATH -> `<tools_root>/target/release/mechtools`.
+    """
     if explicit is not None:
         return Path(explicit).expanduser()
     for var in ("MECHTOOLS_BIN", "MECHCORE_TOOLS_BIN"):
         env_val = os.environ.get(var)
         if env_val:
             return Path(env_val).expanduser()
-    for name in ("mechtools", "mechcore-tools"):
-        in_path = shutil.which(name)
-        if in_path:
-            return Path(in_path)
+    installed = share_tools_bin()
+    if installed.is_file():
+        return installed
     cfg = mct_config.load_config()
     if cfg.cargo_target_dir is not None:
         candidate = cfg.cargo_target_dir / "release/mechtools"
         if candidate.is_file():
             return candidate
+    for name in ("mechtools", "mechcore-tools"):
+        in_path = shutil.which(name)
+        if in_path:
+            return Path(in_path)
     return tools_root() / "target/release/mechtools"
 
 

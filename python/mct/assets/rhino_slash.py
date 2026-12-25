@@ -1,6 +1,6 @@
 """Print the Rhino's strike as `apps/mechbench/web/public/player/sprites.js` keys it.
 
-    uv run --project mechcore-tools --extra assets mct pack rhino-slash
+    mct assets rhino-slash
 
 The Rhino strikes with the model's FiringAL and FiringAR, mirror images of
 each other: the torso winds back, lifting the chainsaw behind the shoulder,
@@ -75,7 +75,7 @@ def arms(found, angle):
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(prog="mct assets rhino-slash", description=__doc__.splitlines()[0])
     parser.add_argument("--data", type=Path, default=None, help="the game's Data directory")
     args = parser.parse_args(argv)
     import UnityPy  # noqa: PLC0415

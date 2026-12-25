@@ -32,7 +32,7 @@ def decode_loadout(raw, full):
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="mct corpus default-loadout", description=__doc__)
     parser.add_argument("corpus", type=Path)
     parser.add_argument("--mechcore", type=Path)
     args = parser.parse_args(argv)

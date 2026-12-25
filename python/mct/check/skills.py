@@ -1,15 +1,14 @@
-"""Verify CLI commands and relative links cited in `mechcore-tools/skills/*/SKILL.md`.
+"""Verify CLI commands and relative links cited in `mechtools/skills/*/SKILL.md`.
 
     mct check skills [--skills-dir DIR]
 
-Checks every skill under `mechcore-tools/skills/*/SKILL.md`:
+Checks every skill under `mechtools/skills/*/SKILL.md`:
 1. YAML frontmatter defines `name` and `description`.
 2. Every relative markdown link (and optional `#anchor`) resolves.
-3. Every cited `mct <group> <subcmd>` (or `python3 -m mct.cli ...`) exists in
-   `mct.cli.COMMANDS`.
-4. Every cited `mechcore-tools <subcmd>` (including `game <verb>`,
-   `game tournament <action>`, `capture`, and `fixtures <action>`) exists in
-   `mechcore-tools/crates/mechcore-tools/src/main.rs`.
+3. Every cited `mct <command> [<subcmd> [<action>]]` (or `python3 -m mct.cli ...`)
+   exists in `mct.cli`.
+4. No skill cites legacy direct `mechtools <...>` or `scripts/benchmark.py`
+   invocations (everything must go through `mct`).
 """
 
 from __future__ import annotations
@@ -26,20 +25,6 @@ LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 FENCE_RE = re.compile(r"^\s*```")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
 INLINE_CODE_RE = re.compile(r"`([^`\n]+)`")
-
-# Fallback command tree when main.rs is absent (e.g. wheel-only installation).
-FALLBACK_TOOLS_COMMANDS: dict[str, set[str] | dict[str, set[str]]] = {
-    "game": {
-        "start": set(),
-        "status": set(),
-        "stop": set(),
-        "watch": set(),
-        "tournament": {"list", "page", "download"},
-    },
-    "capture": set(),
-    "probe": {"query"},
-    "fixtures": {"plan", "run", "retry", "status", "diff", "review", "apply", "gc"},
-}
 
 
 def slug(title: str) -> str:
@@ -70,45 +55,6 @@ def headings(path: Path) -> set[str]:
     }
 
 
-def load_mechtools_commands(tools_root: Path) -> dict[str, dict[str, set[str]]]:
-    """Parse valid `mechtools` CLI commands from `crates/mechtools/src/main.rs`."""
-    main_rs = tools_root / "crates" / "mechtools" / "src" / "main.rs"
-    if not main_rs.is_file():
-        return {
-            cmd: (val if isinstance(val, dict) else {sub: set() for sub in val})
-            for cmd, val in FALLBACK_TOOLS_COMMANDS.items()
-        }
-
-    text = main_rs.read_text(encoding="utf-8")
-    top_commands: set[str] = set()
-    dispatch_match = re.search(r"fn dispatch\b.*?\{(.*?)\n\}", text, flags=re.S)
-    if dispatch_match:
-        top_commands.update(re.findall(r'"([a-z][a-z0-9_-]*)"\s*=>', dispatch_match.group(1)))
-
-    tree: dict[str, dict[str, set[str]]] = {cmd: {} for cmd in top_commands}
-    # Extract subcommands from usage() lines such as:
-    #   {program} game start ...
-    #   {program} game tournament <list|page|download> ...
-    #   {program} fixtures <plan|run|retry|status|diff|review|apply|gc> ...
-    for line in re.findall(r'\{program\}\s+([^"]+)"', text):
-        tokens = line.split()
-        if not tokens or tokens[0] not in tree:
-            continue
-        cmd = tokens[0]
-        if len(tokens) < 2:
-            continue
-        sub = tokens[1]
-        if sub.startswith("<") and sub.endswith(">") and "|" in sub:
-            for choice in sub[1:-1].split("|"):
-                tree[cmd].setdefault(choice, set())
-        elif re.fullmatch(r"[a-z][a-z0-9_-]*", sub):
-            sub_children = tree[cmd].setdefault(sub, set())
-            if len(tokens) >= 3 and tokens[2].startswith("<") and tokens[2].endswith(">") and "|" in tokens[2]:
-                for choice in tokens[2][1:-1].split("|"):
-                    sub_children.add(choice)
-    return tree
-
-
 def _split_shell_segments(text: str) -> list[list[str]]:
     """Split a command line into tokenized simple-command segments."""
     segments: list[list[str]] = []
@@ -134,7 +80,7 @@ def _is_placeholder(token: str) -> bool:
 
 
 def _check_mct_invocation(tokens: list[str], where: str, fail) -> None:
-    """Validate `mct [--data-root PATH] <group> [<subcmd>]`."""
+    """Validate `mct [--data-root PATH] <command> [<subcmd> [<action>]]`."""
     idx = 0
     while idx < len(tokens):
         tok = tokens[idx]
@@ -149,57 +95,69 @@ def _check_mct_invocation(tokens: list[str], where: str, fail) -> None:
         break
     if idx >= len(tokens) or _is_placeholder(tokens[idx]):
         return
-    group = tokens[idx]
-    if group in cli.TOP_COMMANDS:
-        return
-    if group not in cli.COMMANDS:
-        fail(f"{where}: unknown mct command group {group!r}")
-        return
-    if idx + 1 >= len(tokens) or _is_placeholder(tokens[idx + 1]):
-        return
-    subcmd = tokens[idx + 1]
-    if subcmd not in cli.COMMANDS[group]:
-        fail(f"{where}: unknown mct subcommand `mct {group} {subcmd}`")
 
+    head = tokens[idx]
+    rest = tokens[idx + 1 :]
+    if head == "help":
+        if rest:
+            _check_mct_invocation(rest, where, fail)
+        return
+    if head in cli.TOP_COMMANDS:
+        return
+    if head not in cli.COMMANDS:
+        fail(f"{where}: unknown mct command group {head!r}")
+        return
 
-def _check_tools_invocation(
-    tokens: list[str],
-    tools_tree: dict[str, dict[str, set[str]]],
-    where: str,
-    fail,
-) -> None:
-    """Validate `mechtools <cmd> [<subcmd> [<action>]]`."""
-    if not tokens or _is_placeholder(tokens[0]):
+    if not rest or _is_placeholder(rest[0]):
         return
-    cmd = tokens[0]
-    if cmd not in tools_tree:
-        fail(f"{where}: unknown mechtools subcommand `mechtools {cmd}`")
+    subcmd = rest[0]
+    if subcmd == "help":
+        if len(rest) >= 2 and not _is_placeholder(rest[1]):
+            subcmd = rest[1]
+            tail = rest[2:]
+        else:
+            return
+    else:
+        tail = rest[1:]
+
+    if subcmd not in cli.COMMANDS[head]:
+        fail(f"{where}: unknown mct subcommand `mct {head} {subcmd}`")
         return
-    sub_map = tools_tree[cmd]
-    if not sub_map or len(tokens) < 2 or _is_placeholder(tokens[1]):
+
+    nested = cli._NESTED_SUBCOMMANDS.get((head, subcmd))
+    if not nested or not tail:
         return
-    sub = tokens[1]
-    if sub not in sub_map:
-        fail(f"{where}: unknown mechtools subcommand `mechtools {cmd} {sub}`")
+    # Skip leading options before the 3rd-level action (e.g. `mct decomp query --json symbols`).
+    pos = 0
+    while pos < len(tail):
+        tok = tail[pos]
+        if tok in ("--build", "--timezone", "--socket", "--level", "--mechtools", "--mechcore-tools"):
+            pos += 2
+            continue
+        if tok.startswith("-"):
+            pos += 1
+            continue
+        break
+    if pos >= len(tail) or _is_placeholder(tail[pos]):
         return
-    actions = sub_map[sub]
-    if not actions or len(tokens) < 3 or _is_placeholder(tokens[2]):
-        return
-    action = tokens[2]
-    if action not in actions:
-        fail(f"{where}: unknown mechtools subcommand `mechtools {cmd} {sub} {action}`")
+    action = tail[pos]
+    if action == "help":
+        if pos + 1 < len(tail) and not _is_placeholder(tail[pos + 1]):
+            action = tail[pos + 1]
+        else:
+            return
+    if action not in nested:
+        fail(f"{where}: unknown mct subcommand `mct {head} {subcmd} {action}`")
 
 
 def _inspect_command_tokens(
     tokens: list[str],
     tools_vars: set[str],
-    tools_tree: dict[str, dict[str, set[str]]],
     where: str,
     fail,
 ) -> None:
     if not tokens:
         return
-    # Skip leading environment assignments (KEY=VAL) and wrapper prefixes.
     idx = 0
     while idx < len(tokens) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", tokens[idx]):
         idx += 1
@@ -214,10 +172,10 @@ def _inspect_command_tokens(
         run_idx = rest.index("--run")
         if run_idx + 1 < len(rest):
             for seg in _split_shell_segments(rest[run_idx + 1]):
-                _inspect_command_tokens(seg, tools_vars, tools_tree, where, fail)
+                _inspect_command_tokens(seg, tools_vars, where, fail)
         return
 
-    # Handle `uv run ... mct ...`
+    # Handle `uv run ... <inner>`
     if head == "uv" and rest and rest[0] == "run":
         pos = 1
         while pos < len(rest):
@@ -230,7 +188,7 @@ def _inspect_command_tokens(
                 continue
             break
         if pos < len(rest):
-            _inspect_command_tokens(rest[pos:], tools_vars, tools_tree, where, fail)
+            _inspect_command_tokens(rest[pos:], tools_vars, where, fail)
         return
 
     # Handle `python3 -m mct.cli ...`
@@ -238,19 +196,25 @@ def _inspect_command_tokens(
         _check_mct_invocation(rest[2:], where, fail)
         return
 
+    # Reject retired standalone scripts
+    if head.endswith("scripts/benchmark.py") or any(tok.endswith("scripts/benchmark.py") for tok in rest):
+        fail(f"{where}: retired standalone script `scripts/benchmark.py`; use `mct bench run`")
+        return
+
     # Handle direct `mct ...`
     if head == "mct":
         _check_mct_invocation(rest, where, fail)
         return
 
-    # Handle `mechtools ...`, `.../mechtools ...`, or `$tools ...`
+    # Reject direct `mechtools <cmd>` invocations in skills; all user-facing commands go through `mct`.
     is_tools_bin = (
-        head == "mechtools"
+        (head == "mechtools" and bool(rest) and not rest[0].startswith(("(", "—", "–")))
         or head.endswith("/mechtools")
         or (head.startswith("$") and head.lstrip("${}") in tools_vars)
     )
     if is_tools_bin:
-        _check_tools_invocation(rest, tools_tree, where, fail)
+        cited = " ".join([head, *rest[:2]])
+        fail(f"{where}: direct `{cited}` invocation is deprecated; use `mct` instead")
 
 
 def check_frontmatter(path: Path, text: str, where_rel: str, fail) -> None:
@@ -277,7 +241,6 @@ def check_skill_file(
     skill_path: Path,
     *,
     rel_base: Path,
-    tools_tree: dict[str, dict[str, set[str]]],
     heading_cache: dict[Path, set[str]],
     fail,
 ) -> None:
@@ -308,7 +271,7 @@ def check_skill_file(
                 if anchor not in target_headings:
                     fail(f"{where}: {file_part} has no heading for #{anchor}")
 
-    # 2. Check cited `mct` and `mechcore-tools` commands in fenced blocks and inline code.
+    # 2. Check cited `mct` commands in fenced blocks and inline code.
     fenced = False
     tools_vars: set[str] = set()
     lines = text.splitlines()
@@ -318,7 +281,7 @@ def check_skill_file(
         if FENCE_RE.match(line):
             if fenced and continued:
                 for seg in _split_shell_segments(continued):
-                    _inspect_command_tokens(seg, tools_vars, tools_tree, f"{rel}:{continued_line}", fail)
+                    _inspect_command_tokens(seg, tools_vars, f"{rel}:{continued_line}", fail)
                 continued = ""
             fenced = not fenced
             if not fenced:
@@ -329,7 +292,6 @@ def check_skill_file(
             stripped = line.strip()
             if not stripped or stripped.startswith("#"):
                 continue
-            # Track shell aliases like `tools=/path/to/mechtools`
             var_match = re.fullmatch(r"([A-Za-z_][A-Za-z0-9_]*)=(.+)", stripped)
             if var_match and "mechtools" in var_match.group(2):
                 tools_vars.add(var_match.group(1))
@@ -343,12 +305,12 @@ def check_skill_file(
                 continued = continued[:-1].rstrip()
                 continue
             for seg in _split_shell_segments(continued):
-                _inspect_command_tokens(seg, tools_vars, tools_tree, f"{rel}:{continued_line}", fail)
+                _inspect_command_tokens(seg, tools_vars, f"{rel}:{continued_line}", fail)
             continued = ""
         else:
             for code in INLINE_CODE_RE.findall(line):
                 for seg in _split_shell_segments(code):
-                    _inspect_command_tokens(seg, set(), tools_tree, f"{rel}:{number}", fail)
+                    _inspect_command_tokens(seg, set(), f"{rel}:{number}", fail)
 
 
 def check_skills(skills_dir: Path | None = None, *, tools_root: Path | None = None) -> tuple[int, list[str]]:
@@ -365,13 +327,11 @@ def check_skills(skills_dir: Path | None = None, *, tools_root: Path | None = No
         problems.append(f"no */SKILL.md files found under {sdir}")
         return 0, problems
 
-    tools_tree = load_mechtools_commands(troot)
     heading_cache: dict[Path, set[str]] = {}
     for skill_path in skill_files:
         check_skill_file(
             skill_path,
             rel_base=troot,
-            tools_tree=tools_tree,
             heading_cache=heading_cache,
             fail=problems.append,
         )
@@ -379,7 +339,11 @@ def check_skills(skills_dir: Path | None = None, *, tools_root: Path | None = No
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        prog="mct check skills",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument(
         "--skills-dir",
         type=Path,

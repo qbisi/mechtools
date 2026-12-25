@@ -1,6 +1,6 @@
 """Render reference views of the installed game's models.
 
-    uv run --project mechcore-tools --extra render mct pack model-views [sprite...]
+    mct assets models [sprite...]
 
 Each sprite in `apps/mechbench/web/public/player/sprites.js` is drawn after one model of the
 installed game, seen from straight above. A model is not one mesh: a unit's
@@ -19,7 +19,7 @@ is tracked: the views are the game's art, and the repository keeps the script
 that makes them again. `--data` names the game's `Data` directory when it is
 not the default Steam install.
 
-    uv run --project mechcore-tools --extra assets mct pack model-views --dimensions write [--out DIR]
+    mct assets models --dimensions write [--out DIR]
 
 measures the battle-ready poses of all catalog units into the 3D player's
 `model-sizes.js`. Use `--dimensions check` to compare with a fresh measurement.
@@ -474,7 +474,7 @@ def render(scene, project, depth, light, size=640):
         from PIL import Image, ImageDraw
     except ModuleNotFoundError as exc:
         raise SystemExit(
-            "rendering requires numpy and pillow; run with `uv run --project mechcore-tools --extra render mct pack model-views`"
+            "rendering requires numpy and pillow; install extras (`scripts/setup.sh --extras assets,font,render`) and run `mct assets models`"
         ) from exc
 
     batches = _normalize_batches(scene)
@@ -670,7 +670,7 @@ def dimensions(data, models, mode, out_dir: Path | None = None):
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(prog="mct assets models", description=__doc__.splitlines()[0])
     parser.add_argument("sprites", nargs="*", help="sprites to render; all when none is named")
     parser.add_argument("--data-root", type=Path, default=None, help="game data root containing GAME_VERSION")
     parser.add_argument("--data", type=Path, default=None, help="the game's Data directory")

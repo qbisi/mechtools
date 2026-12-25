@@ -575,7 +575,11 @@ def exit_on_signal(signum, _frame):
 
 def main(argv: list[str] | None = None) -> int:
     signal.signal(signal.SIGTERM, exit_on_signal)
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        prog="mct decomp run",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument("--game", type=pathlib.Path, default=None)
     parser.add_argument("--force", default="", help="steps to redo, comma separated, or all")
     arguments = parser.parse_args(argv)

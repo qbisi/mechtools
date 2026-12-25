@@ -1,7 +1,7 @@
 """Hold every rules document's anchors to the game version it describes.
 
-    mct decomp rules-anchors                 every anchor resolves in this version's dump
-    mct decomp rules-anchors --since OLD     which claims a move from OLD may have changed
+    mct rules anchors                 every anchor resolves in this version's dump
+    mct rules anchors --since OLD     which claims a move from OLD may have changed
 
 A rules document ends in `## 锚点` (optionally followed by `## 未确立`), where
 each bullet lists the build members a rule rests on as ``Class.member`` in
@@ -32,8 +32,8 @@ import functools
 import re
 import sys
 
-from .. import build_data, env
-from . import dump_cs, zword as zword_tool
+from . import build_data, env
+from .decomp import dump_cs, zword as zword_tool
 
 ANCHOR = re.compile(r"`([A-Z][A-Za-z0-9_]*(?:\.[A-Z][A-Za-z0-9_]*)*)\.([A-Za-z_][A-Za-z0-9_]*)`")
 DECLARATION = re.compile(r"^\t(?:public|private|protected|internal)\b")
@@ -143,7 +143,11 @@ class Dump:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        prog="mct rules anchors",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument("--since", help="an older version under work/decomp to compare every anchor with")
     parser.add_argument("--rules-dir", type=Path, default=None, help="override knowledge/rules directory")
     parser.add_argument("--build", default=None, help="target build version (defaults to active GAME_VERSION)")

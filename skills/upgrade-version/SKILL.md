@@ -26,7 +26,7 @@ Follow the [decomp skill](../decomp/SKILL.md):
 
 ```sh
 mct decomp run
-mct decomp adapter-check --build <new-build>
+mct check adapter --build <new-build>
 mct decomp diff <old-build> <new-build>
 mct decomp diff <old-build> <new-build> --config
 ```
@@ -39,7 +39,7 @@ Ignore config rows restricted exclusively to `limitedScene` values `8` and `9` (
 2. Update `packs/mechabellum/pack.json` (and `GAME_VERSION` if still in monorepo transition) to `<new-build>`.
 3. Triage moved rule anchors (`[RED]` mandatory, `[YELLOW]` inspect C diff, `[GREEN]` skip):
    ```sh
-   mct decomp rules-anchors --since <old-build> --build <new-build>
+   mct rules anchors --since <old-build> --build <new-build>
    ```
 4. Update extractors in `mechtools/python/mct/pack/` and `mechcore` catalog structs if new 1v1 tables or semantic fields appeared.
 5. Regenerate and verify catalogs via the [pack-build skill](../pack-build/SKILL.md):
@@ -53,23 +53,23 @@ Ignore config rows restricted exclusively to `limitedScene` values `8` and `9` (
 1. Implement combat, equipment, layout, or economy mechanics changes in `mechcore` by mirroring the build (`ISkillOwner`, `IAttacker`).
 2. Update `knowledge/rules/` for every `[RED]` and functionally changed `[YELLOW]` anchor, update `knowledge/GAME_VERSION` to `<new-build>`, verify anchors, and refresh `knowledge/terminology/`:
    ```sh
-   mct decomp rules-anchors
-   mct pack rules
+   mct rules anchors
+   mct pack terminology
    mct rules status
    ```
-3. Refresh offline player assets and optionally bundle a local overlay per [pack-build](../pack-build/SKILL.md) (`mct pack assets`, `mct pack overlay`).
-4. Migrate renamed slugs in tracked tests, ensure release builds of `mechcore` and `mechtools`, and re-record every tracked fight and probe via [capture-and-align](../capture-and-align/SKILL.md):
+3. Refresh offline player assets and optionally bundle a local overlay per [pack-build](../pack-build/SKILL.md) (`mct assets hud`, `mct pack overlay`).
+4. Migrate renamed slugs in tracked tests, ensure release builds of `mechcore` and the native backend, and re-record every tracked fight and probe via [capture-and-align](../capture-and-align/SKILL.md):
    ```sh
-   mechtools fixtures plan --all
-   mechtools fixtures run --all --level 0
-   mechtools fixtures status --diffs
-   mechtools fixtures review
-   mechtools fixtures apply --approved
+   mct fixtures plan --all
+   mct fixtures run --all --level 0
+   mct fixtures status --diffs
+   mct fixtures review
+   mct fixtures apply --approved
    ```
 5. Run final checks across affected repos:
    - `mct check skills` and `mct doctor`
    - `mechcore`: `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`
    - `mechpacks`: conformance suite + `mechabellum-v<new-build>` Release `.mpack`
    - `mechtools`: commit updated `knowledge/` and tag `game-v<new-build>`
-   - Corpus smoke check: `mct corpus replay sync` and `mechcore migrate` on prior-version match documents
+   - Corpus smoke check: `mct corpus sync` and `mechcore migrate` on prior-version match documents
    - Cache hygiene: `mct gc --dry-run` (then `--execute` with `--keep-decomp 2 --keep-configs --fixtures` once merged)

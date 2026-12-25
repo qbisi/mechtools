@@ -10,12 +10,12 @@ from mct.check import skills
 
 
 class SkillsCheckTest(unittest.TestCase):
-    def test_real_mechcore_tools_skills_pass(self) -> None:
+    def test_real_mechtools_skills_pass(self) -> None:
         count, problems = skills.check_skills()
         self.assertEqual(count, 5)
         self.assertEqual(problems, [])
 
-    def test_detects_broken_links_anchors_frontmatter_and_unknown_commands(self) -> None:
+    def test_detects_broken_links_anchors_frontmatter_and_unknown_or_deprecated_commands(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             skill_dir = root / "skills" / "broken"
@@ -31,14 +31,14 @@ name: broken
 
 See [missing](../../docs/missing.md) and [bad anchor](../../docs/real.md#nope).
 
-Run `mct decomp nonexistent` and `mechtools fixtures bogus`.
+Run `mct decomp nonexistent` and `mct fixtures bogus`.
 
 ```sh
 mct bogus-group sub
-mechtools game bogus-verb
-mechtools game tournament bogus-action
-tools=/usr/local/bin/mechtools
-"$tools" unknown-top
+mct game bogus-verb
+mct game tournament bogus-action
+mechtools game start
+uv run scripts/benchmark.py foo.yaml
 ```
 """,
                 encoding="utf-8",
@@ -51,11 +51,12 @@ tools=/usr/local/bin/mechtools
             self.assertIn("broken relative link ../../docs/missing.md", joined)
             self.assertIn("no heading for #nope", joined)
             self.assertIn("unknown mct subcommand `mct decomp nonexistent`", joined)
-            self.assertIn("unknown mechtools subcommand `mechtools fixtures bogus`", joined)
+            self.assertIn("unknown mct subcommand `mct fixtures bogus`", joined)
             self.assertIn("unknown mct command group 'bogus-group'", joined)
-            self.assertIn("unknown mechtools subcommand `mechtools game bogus-verb`", joined)
-            self.assertIn("unknown mechtools subcommand `mechtools game tournament bogus-action`", joined)
-            self.assertIn("unknown mechtools subcommand `mechtools unknown-top`", joined)
+            self.assertIn("unknown mct subcommand `mct game bogus-verb`", joined)
+            self.assertIn("unknown mct subcommand `mct game tournament bogus-action`", joined)
+            self.assertIn("direct `mechtools game start` invocation is deprecated", joined)
+            self.assertIn("retired standalone script `scripts/benchmark.py`", joined)
 
 
 if __name__ == "__main__":

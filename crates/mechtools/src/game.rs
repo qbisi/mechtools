@@ -16,6 +16,142 @@ use crate::session::Session;
 /// The verbs that act on a game.
 const OPERATIONS: &[&str] = &["status", "start", "stop", "watch", "tournament"];
 
+fn game_help(program: &str) -> String {
+    format!(
+        "\
+usage: {program} game <verb> [options]
+
+Drive the running Mechabellum game process via the in-process Adapter.
+
+Verbs:
+  start       Start or reuse a game and leave it at the main menu
+  status      Print current game status and shared queue snapshot
+  stop        Stop the running game (or active match with --match)
+  watch       Capture a live standard 1v1 spectator partial replay
+  tournament  Query or download server tournament replays (list|page|download)
+
+Run `{program} game <verb> --help` for verb options.
+"
+    )
+}
+
+fn verb_help(program: &str, verb: &str) -> Option<String> {
+    let text = match verb {
+        "start" => format!(
+            "\
+usage: {program} game start [--gui] [--online] [--level <0-4>]
+
+Start or reuse a Mechabellum game and leave it at the main menu.
+
+Options:
+  --gui           Launch with a visible window (default: headless)
+  --online        Allow network access (default: offline sandbox)
+  --level <0-4>   Queue priority level
+  -h, --help      Show this help message and exit
+"
+        ),
+        "status" => format!(
+            "\
+usage: {program} game status [--level <0-4>]
+
+Print the running game's status alongside the shared queue snapshot.
+
+Options:
+  --level <0-4>   Queue priority level
+  -h, --help      Show this help message and exit
+"
+        ),
+        "stop" => format!(
+            "\
+usage: {program} game stop [--match] [--level <0-4>]
+
+Stop the running game, or exit the active replay/spectated match.
+
+Options:
+  --match         Exit only the active replay or spectated match
+  --level <0-4>   Queue priority level
+  -h, --help      Show this help message and exit
+"
+        ),
+        "watch" => format!(
+            "\
+usage: {program} game watch [--output-dir <dir>] [--wait-for-scene-seconds <n>]
+                            [--entry-timeout-seconds <n>] [--level <0-4>]
+
+Capture one live standard 1v1 partial native replay (starts an online game if needed).
+
+Options:
+  --output-dir <dir>              Output directory for BattleID-rN.grbr (default: work/watch)
+  --wait-for-scene-seconds <n>    Wait budget for battle scene entry
+  --entry-timeout-seconds <n>     Timeout for entering a spectator room
+  --level <0-4>                   Queue priority level
+  -h, --help                      Show this help message and exit
+"
+        ),
+        "tournament" => format!(
+            "\
+usage: {program} game tournament <list|page|download> [options] [--level <0-4>]
+
+Query or download server tournament replays (starts an online game if needed).
+
+Actions:
+  list       List retained tournaments and replay server base URLs
+  page       Read one subdivision ranking page (--match-id, --sub-id, --page)
+  download   Download one native server replay (--replay-path, --output)
+
+Run `{program} game tournament <action> --help` for action options.
+"
+        ),
+        _ => return None,
+    };
+    Some(text)
+}
+
+fn tournament_action_help(program: &str, action: &str) -> Option<String> {
+    let text = match action {
+        "list" => format!(
+            "\
+usage: {program} game tournament list [--level <0-4>]
+
+Print the retained tournament list and replay server base URLs.
+
+Options:
+  --level <0-4>   Queue priority level
+  -h, --help      Show this help message and exit
+"
+        ),
+        "page" => format!(
+            "\
+usage: {program} game tournament page --match-id <n> --sub-id <n> --page <n> [--level <0-4>]
+
+Read one subdivision ranking page.
+
+Options:
+  --match-id <n>  Positive tournament ID (required)
+  --sub-id <n>    Nonnegative subdivision ID (required)
+  --page <n>      Positive page number (required)
+  --level <0-4>   Queue priority level
+  -h, --help      Show this help message and exit
+"
+        ),
+        "download" => format!(
+            "\
+usage: {program} game tournament download --replay-path <ver/id.rep> --output <file.grbr> [--level <0-4>]
+
+Download and export one native server replay.
+
+Options:
+  --replay-path <ver/id.rep>  Server replay path (required)
+  --output <file.grbr>        Destination .grbr file (required)
+  --level <0-4>               Queue priority level
+  -h, --help                  Show this help message and exit
+"
+        ),
+        _ => return None,
+    };
+    Some(text)
+}
+
 /// One operation, acquired for the length of the command.
 ///
 /// # Errors
@@ -24,12 +160,39 @@ const OPERATIONS: &[&str] = &["status", "start", "stop", "watch", "tournament"];
 /// acquisition it cannot make, an unavailable failure when no game answers,
 /// and whatever the operation refuses.
 pub(crate) fn run(mut arguments: Args) -> Outcome {
-    let verb = arguments.operand("a verb: status, start, stop, watch, tournament")?;
+    let program = crate::cli::program();
+    if arguments.is_empty() || matches!(arguments.peek(), Some("-h" | "--help")) {
+        print!("{}", game_help(&program));
+        return Ok(Verdict::Yes);
+    }
+    let mut verb = arguments.operand("a verb: status, start, stop, watch, tournament")?;
+    if verb == "help" {
+        let Some(next) = arguments.take_first() else {
+            print!("{}", game_help(&program));
+            return Ok(Verdict::Yes);
+        };
+        arguments.push_back("--help".to_owned());
+        verb = next;
+    }
     one(&verb, arguments).map_err(|failure| failure.at(format!("game.{verb}")))
 }
 
 /// One operation, once the verb is known.
 fn one(verb: &str, mut arguments: Args) -> Outcome {
+    let program = crate::cli::program();
+    if verb == "tournament" {
+        return run_tournament(&program, arguments);
+    }
+    if arguments.wants_help() {
+        if let Some(help) = verb_help(&program, verb) {
+            print!("{help}");
+            return Ok(Verdict::Yes);
+        }
+        return Err(Failure::usage(format!(
+            "game has no verb {verb:?}; it has {}",
+            OPERATIONS.join(", ")
+        )));
+    }
     if matches!(verb, "attach" | "detach") {
         return Err(Failure::usage(format!(
             "{verb} is not a one-shot command; start a game with `game start`, \
@@ -44,7 +207,6 @@ fn one(verb: &str, mut arguments: Args) -> Outcome {
             start(how, level)
         }
         "watch" => record_attached(Record::read_watch(arguments)?, false, level),
-        "tournament" => tournament(parse_tournament(arguments)?, level),
         "status" | "stop" => {
             if arguments.flag("--launch")? {
                 return Err(Failure::usage(
@@ -68,6 +230,43 @@ fn one(verb: &str, mut arguments: Args) -> Outcome {
             OPERATIONS.join(", ")
         ))),
     }
+}
+
+fn run_tournament(program: &str, mut arguments: Args) -> Outcome {
+    if arguments.is_empty() || matches!(arguments.peek(), Some("-h" | "--help")) {
+        if let Some(help) = verb_help(program, "tournament") {
+            print!("{help}");
+        }
+        return Ok(Verdict::Yes);
+    }
+    if arguments.peek() == Some("help") {
+        let _ = arguments.take_first();
+        let Some(action) = arguments.take_first() else {
+            if let Some(help) = verb_help(program, "tournament") {
+                print!("{help}");
+            }
+            return Ok(Verdict::Yes);
+        };
+        if let Some(help) = tournament_action_help(program, &action) {
+            print!("{help}");
+            return Ok(Verdict::Yes);
+        }
+        return Err(Failure::usage(format!(
+            "game tournament has no action {action:?}; it has list, page, download"
+        )));
+    }
+    if arguments.wants_help() {
+        let action = arguments.operand("a tournament action: list, page, download")?;
+        if let Some(help) = tournament_action_help(program, &action) {
+            print!("{help}");
+            return Ok(Verdict::Yes);
+        }
+        return Err(Failure::usage(format!(
+            "game tournament has no action {action:?}; it has list, page, download"
+        )));
+    }
+    let level = crate::acquire::level(&mut arguments)?;
+    tournament(parse_tournament(arguments)?, level)
 }
 
 /// Starts a game and leaves it at the main menu for the commands after this
@@ -102,6 +301,7 @@ fn tournament(args: TournamentArguments, level: u8) -> Outcome {
     let mode = Mode::Join(Launch {
         headless: true,
         offline: false,
+        mode: "capture",
     });
     let (_, answer) = with_session(mode, level, async |session| {
         session.tournament(args).await.map_err(Failure::refused)
@@ -187,6 +387,7 @@ pub(crate) fn record_attached(record: Record, force: bool, level: u8) -> Outcome
         Record::Watch { .. } => Mode::Join(Launch {
             headless: true,
             offline: false,
+            mode: "capture",
         }),
         Record::Layout { .. } | Record::Replay { .. } => Mode::Join(JOB_LAUNCH),
     };
@@ -203,6 +404,7 @@ pub(crate) fn record_attached(record: Record, force: bool, level: u8) -> Outcome
 pub(crate) const JOB_LAUNCH: Launch = Launch {
     headless: true,
     offline: true,
+    mode: "capture",
 };
 
 /// Runs `work` against the running game, connected for its whole length, and

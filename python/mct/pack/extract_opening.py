@@ -78,14 +78,10 @@ def eligible(row):
     return not row['limitedScene'] or 1 in row['limitedScene']
 
 
-def main(argv=None):
-    build_data.arguments(__doc__, argv=argv)
+def run():
     result = extract(build_data.container())
     from . import catalog_metadata
 
     output = catalog_metadata.extract_dir() / "opening.json"
     catalog_metadata.write_staging(output, result)
-
-
-if __name__ == '__main__':
-    main()
+    return 0

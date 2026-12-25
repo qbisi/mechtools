@@ -1,7 +1,7 @@
-"""Write the generated name tables of docs/terminology/ from catalogs/.
+"""Write the generated name tables of knowledge/terminology/ from packs/mechabellum/data/.
 
-    mct pack rules            rewrite every table
-    mct pack rules --check    exit 1 when one is stale
+    mct pack terminology            rewrite every table
+    mct pack terminology --check    exit 1 when one is stale
 
 `docs/terminology/` is the single source of generated entity name tables: each
 row gives the ID, the official English name, the official Simplified Chinese
@@ -139,7 +139,11 @@ def stale(data_root: Path | None = None, *, terminology_dir: Path | None = None)
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        prog="mct pack terminology",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument("--check", action="store_true", help="exit 1 when any name table is stale")
     parser.add_argument("--terminology-dir", type=Path, default=None, help="override knowledge/terminology directory")
     args = parser.parse_args(argv)
@@ -150,7 +154,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.check:
         for path in changed:
             rel = path.relative_to(rel_base) if path.is_relative_to(rel_base) else path
-            print(f"error: {rel}: a name table is stale; run `mct pack rules`")
+            print(f"error: {rel}: a name table is stale; run `mct pack terminology`")
         return 1 if changed else 0
     for path, text in changed.items():
         path.write_text(text, encoding="utf-8")

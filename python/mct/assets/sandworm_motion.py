@@ -1,6 +1,6 @@
 """Export the Sandworm's 3D attack, burrow and emerge kinematics for `sprites.js`.
 
-    uv run --project mechcore-tools --extra assets mct pack sandworm-motion [--write|--check] [--out DIR]
+    mct assets sandworm [--write|--check] [--out DIR]
 
 The Sandworm (`Mech_Default_23_1`, and the Larva `Mech_Default_1001_1` at half
 scale) uses the `Mech_Default_23` AnimatorController. Its body is a segmented
@@ -476,7 +476,7 @@ def render_js_module(root, animator, clips):
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(prog="mct assets sandworm", description=__doc__.splitlines()[0])
     parser.add_argument("--data-root", type=Path, default=None, help="game data root containing GAME_VERSION")
     parser.add_argument("--data", type=Path, default=None, help="the game's Data directory")
     parser.add_argument(
@@ -526,7 +526,7 @@ def main(argv: list[str] | None = None) -> int:
             if current != text:
                 raise SystemExit(
                     f"{output} is out of date; run: "
-                    "uv run --project mechcore-tools --extra assets mct pack sandworm-motion --write"
+                    "mct assets sandworm --write"
                 )
             print(f"{output} matches {data_dir}")
         elif args.write:
