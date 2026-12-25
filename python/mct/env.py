@@ -293,13 +293,22 @@ def tools_bin(explicit: Path | str | None = None) -> Path:
     return tools_root() / "target/release/mechtools"
 
 
-def default_player_out(data: Path | str | None = None) -> Path:
-    """Default output directory for offline player assets."""
-    if data is None:
-        cfg = mct_config.load_config()
-        if cfg.mechbench_repo is not None:
-            return cfg.mechbench_repo / "web/public/player"
-    return data_root(data) / "apps/mechbench/web/public/player"
+def mechabellum_assets_src() -> Path:
+    """Checked-in hand-authored Mechabellum visual sources in `mechtools`."""
+    return tools_root() / "assets" / "mechabellum"
+
+
+def default_player_out(data: Path | str | None = None, build: str | None = None) -> Path:
+    """Default local work directory for client-extracted offline player assets.
+
+    Extracted client media (`unit-panels.json`, `arsenal.json`, `tower-cards.json`,
+    `officers.json`, `hud-font.css`, `model-sizes.js`, `sandworm-motion.js`,
+    `skill-icons.js`) stays under `<work_root>/player/<build>/` and is bundled
+    into a local Asset-only Overlay `.mpack` via `mct pack overlay`.
+    """
+    _ = data
+    ver = build or game_version()
+    return work_root() / "player" / ver
 
 
 def extract_data_root_arg(argv: list[str] | None) -> tuple[Path | None, list[str]]:

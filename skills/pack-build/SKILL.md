@@ -31,7 +31,7 @@ mct pack terminology --check
 
 ## 3. Offline player assets & local Asset-only Overlay `.mpack`
 
-Client media generators live under `mct assets`, accept `--out DIR` / `--output-dir DIR` and `--data PATH` (defaulting to `MECHABELLUM_APP/Contents/Resources/Data`), and require optional extras (`assets`, `font`, `render`) when extracting from local Unity files.
+Hand-authored Mechabellum visual sources (`visuals.json`, `unit-codex.json`, `sprites-mechabellum.js`, `models/*.js`) live under `mechtools/assets/mechabellum/`. Client-extracted media generators live under `mct assets`, write by default into `<work_root>/player/<GAME_VERSION>/` (never into `mechcore` or `mechpacks`), and require optional extras (`assets`, `font`, `render`) when extracting from local Unity files.
 
 ```sh
 mct assets hud
@@ -41,10 +41,14 @@ mct assets models --dimensions write
 mct assets sandworm --write
 mct assets font
 nix-shell -p potrace --run 'mct assets skill-icons'
-mct pack overlay --assets-dir <local-assets-dir> --out /tmp/mechabellum-assets.mpack
+mct pack overlay --install
 ```
 
-Install the generated local overlay with `mechcore pack add /tmp/mechabellum-assets.mpack` (rule `blake3` fingerprint remains identical).
+`mct pack overlay` merges `mechtools/assets/mechabellum/` + `<work_root>/player/<GAME_VERSION>/` into a single `mechabellum-assets.mpack` (`kind: "overlay"`, `extends: "mechabellum"`), verifies HUD catalog coverage, and with `--install` registers it in the local Pack Store via `mechcore pack add` (rule `blake3` fingerprint remains identical). Attach it to a profile so `mechbench` loads all 2D/3D/HUD/VFX assets dynamically via `mechcore rpc`:
+
+```sh
+mechcore pack profile set mechabellum --base packs/mechabellum --overlay mechabellum-assets
+```
 
 ## 4. Reference inspections (local only)
 

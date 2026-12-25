@@ -8,10 +8,11 @@ The public repositories [`qbisi/mechcore`](https://github.com/qbisi/mechcore) an
 
 | Path | Cadence | Contents |
 | --- | --- | --- |
-| `plugin.json`, `rules/AGENTS.md`, `skills/*/SKILL.md` | Slow-moving | Antigravity native plugin manifest, minimal always-on invariants, and 5 general-purpose skills (compatible with Codex / T3 Code) |
+| `plugin.json`, `mcp_config.json`, `rules/AGENTS.md`, `skills/*/SKILL.md` | Slow-moving | Antigravity native plugin manifest, `mechbench` MCP App side-pane registration, minimal always-on invariants, and 5 general-purpose skills (compatible with Codex / T3 Code) |
 | `crates/{adapter,protocol,mechtools}` | Slow-moving | macOS in-process Adapter (`libmechcore_adapter.dylib`), probe protocol, and internal native backend binary |
 | `python/mct/`, `pyproject.toml` | Slow-moving | Unified `mct` CLI (`game` / `capture` / `fixtures` / `probe` / `bench` / `decomp` / `rules` / `pack` / `assets` / `corpus` / `check` / `doctor` / `gc`) |
 | `docs/tooling/{cli,adapter,session}.md` | Slow-moving | `mct` and Adapter protocol contracts (see [`docs/README.md`](docs/README.md)) |
+| `assets/mechabellum/` | Fast-moving | Hand-authored Mechabellum visual sources (`visuals.json`, `unit-codex.json`, `sprites-mechabellum.js`, `models/*.js`) bundled with local `mct assets` outputs into `mechabellum-assets.mpack` by `mct pack overlay` |
 | `docs/game/{GAME_VERSION,rules/,terminology/}` | Fast-moving | Private game-version rule manuals, build anchors, and generated terminology tables |
 
 ## One-Command Bootstrap

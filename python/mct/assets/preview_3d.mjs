@@ -48,8 +48,22 @@ function findDataRoot() {
   throw new Error('Cannot locate GAME_VERSION; pass --data-root or set MECHCORE_DATA_ROOT');
 }
 
+const TOOLS_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+const ASSETS_SRC = join(TOOLS_ROOT, 'assets', 'mechabellum');
 const root = findDataRoot();
+const GAME_VER = readFileSync(join(TOOLS_ROOT, 'docs', 'game', 'GAME_VERSION'), 'utf8').trim();
+const EXTRACTED_DIR = process.env.MECHTOOLS_PLAYER_OUT
+  ? resolve(process.env.MECHTOOLS_PLAYER_OUT)
+  : join(root, 'work', 'player', GAME_VER);
+const PLAYER_DIR = join(root, 'apps', 'mechbench', 'web', 'public', 'player');
 const read = path => readFileSync(join(root,path),'utf8');
+function readPlayerScript(name) {
+  for (const base of [EXTRACTED_DIR, ASSETS_SRC, PLAYER_DIR]) {
+    const p = join(base, name + '.js');
+    if (existsSync(p)) return readFileSync(p, 'utf8');
+  }
+  throw new Error(`missing player script ${name}.js in ${EXTRACTED_DIR}, ${ASSETS_SRC}, or ${PLAYER_DIR}`);
+}
 const catalog = JSON.parse(read('packs/mechabellum/data/units.json'));
 const models = Object.entries(catalog.units).map(([kind,u]) => ({
   kind, id:u.id, air:u.domain === 'air', travel:u.move_speed,
@@ -57,7 +71,7 @@ const models = Object.entries(catalog.units).map(([kind,u]) => ({
   name:u.localization?.en ?? (kind === 'larva' ? 'Larva' : 'Spider Mine'),
   zh:u.localization?.zh ?? '',
 })).sort((a,b)=>a.id-b.id);
-const files = ['sandworm-motion','sprites','scene3d','board3d','model-sizes','models3d',
+const files = ['sandworm-motion','sprites','sprites-mechabellum','scene3d','board3d','model-sizes','models3d',
   'models/01-12','models/13-24','models/worm','models/25-2002'];
 
 function inspect(units) {
@@ -292,7 +306,7 @@ aside .row a{padding:4px}main{flex:1}#tools{top:8px;right:8px}footer{bottom:8px;
 </footer>
 </main>
 <script>
-${files.map(name=>read('apps/mechbench/web/public/player/'+name+'.js')).join('\n')}
+${files.map(name=>readPlayerScript(name)).join('\n')}
 (${inspect})(${JSON.stringify(models).replaceAll('<','\\u003c')});
 </script></html>`);
 console.log(models.length+' model checkpoints written to '+output);
