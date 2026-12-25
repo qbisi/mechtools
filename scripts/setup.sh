@@ -159,8 +159,37 @@ if [[ "$SKILLS_ONLY" -eq 0 ]]; then
   fi
 fi
 
+pick_python() {
+  local cand
+  if command -v uv >/dev/null 2>&1; then
+    cand="$(uv tool dir)/mechtools/bin/python"
+    if [[ -x "$cand" ]]; then
+      printf '%s\n' "$cand"
+      return 0
+    fi
+    cand="$(uv python find '>=3.11' 2>/dev/null || true)"
+    if [[ -n "$cand" && -x "$cand" ]]; then
+      printf '%s\n' "$cand"
+      return 0
+    fi
+  fi
+  for cand in python3 python3.14 python3.13 python3.12 python3.11; do
+    if command -v "$cand" >/dev/null 2>&1 \
+      && "$cand" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)' 2>/dev/null; then
+      command -v "$cand"
+      return 0
+    fi
+  done
+  return 1
+}
+
 # 4. Generate or update ~/.config/mechtools/config.toml
-PYTHONPATH="${TOOLS_ROOT}/python" python3 - "$TOOLS_ROOT" "$DEFAULT_CACHE_BASE" "$OPT_MECHCORE" "$OPT_MECHPACKS" "$OPT_MECHBENCH" "$OPT_WORK_ROOT" <<'PY'
+if ! PYTHON_BIN="$(pick_python)"; then
+  echo "error: Python >= 3.11 (or uv) is required to configure mechtools" >&2
+  exit 1
+fi
+
+PYTHONPATH="${TOOLS_ROOT}/python" "$PYTHON_BIN" - "$TOOLS_ROOT" "$DEFAULT_CACHE_BASE" "$OPT_MECHCORE" "$OPT_MECHPACKS" "$OPT_MECHBENCH" "$OPT_WORK_ROOT" <<'PY'
 from pathlib import Path
 import sys
 
@@ -211,4 +240,4 @@ PY
 
 echo ""
 echo "Running mct doctor..."
-PYTHONPATH="${TOOLS_ROOT}/python" python3 -m mct.cli doctor || true
+PYTHONPATH="${TOOLS_ROOT}/python" "$PYTHON_BIN" -m mct.cli doctor || true
