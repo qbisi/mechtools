@@ -33,6 +33,16 @@ gh repo clone qbisi/mechtools ~/mechtools
 
 To remove all local symlinks: `~/mechtools/scripts/setup.sh --unlink`.
 
+## Standalone workbench
+
+Build the UI and release binary in `~/mechbench`. For other locations pass
+`--mechbench PATH` to setup or set `mechbench_repo` in config.toml. Update this
+setting when moving a checkout. `MECHBENCH_REPO` overrides it for the MCP
+launcher, `mct assets preview` and `node --test tests/player/*.test.mjs` (uses uv).
+The launcher also accepts `MECHBENCH_BIN` for an installed binary. Preview and
+player tests read source files from the checkout and local extracted media
+from `<work_root>/player/<GAME_VERSION>/` or `MECHTOOLS_PLAYER_OUT`.
+
 ## Cross-Repo Development & `MECHCORE_REV`
 
 - `Cargo.toml` pins core dependencies via `git = "https://github.com/qbisi/mechcore", rev = "..."` (matching root [`MECHCORE_REV`](MECHCORE_REV)).

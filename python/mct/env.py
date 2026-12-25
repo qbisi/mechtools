@@ -298,6 +298,14 @@ def mechabellum_assets_src() -> Path:
     return tools_root() / "assets" / "mechabellum"
 
 
+def mechbench_repo() -> Path:
+    """Locate the standalone workbench checkout used by player tools."""
+    override = os.environ.get("MECHBENCH_REPO")
+    if override:
+        return Path(override).expanduser().resolve()
+    return (mct_config.load_config().mechbench_repo or Path.home() / "mechbench").resolve()
+
+
 def default_player_out(data: Path | str | None = None, build: str | None = None) -> Path:
     """Default local work directory for client-extracted offline player assets.
 

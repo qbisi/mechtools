@@ -1,4 +1,4 @@
-"""Print the Rhino's strike as `apps/mechbench/web/public/player/sprites.js` keys it.
+"""Print the Rhino's strike as `assets/mechabellum/sprites-mechabellum.js` keys it.
 
     mct assets rhino-slash
 

@@ -147,7 +147,10 @@ def _child_env() -> dict[str, str]:
 def _run_preview(argv: list[str]) -> int:
     script = env.tools_root() / "python" / "mct" / "assets" / "preview_3d.mjs"
     cmd = ["node", str(script), *argv]
-    return subprocess.run(cmd, env=_child_env(), check=False).returncode
+    child_env = _child_env()
+    child_env["MECHBENCH_REPO"] = str(env.mechbench_repo())
+    child_env.setdefault("MECHTOOLS_PLAYER_OUT", str(env.default_player_out()))
+    return subprocess.run(cmd, env=child_env, check=False).returncode
 
 
 def _run_native(native_argv: list[str], *, use_exec: bool) -> int:

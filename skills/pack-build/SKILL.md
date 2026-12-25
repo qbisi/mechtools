@@ -44,7 +44,7 @@ nix-shell -p potrace --run 'mct assets skill-icons'
 mct pack overlay --install
 ```
 
-`mct pack overlay` merges `mechtools/assets/mechabellum/` + `<work_root>/player/<GAME_VERSION>/` into a single `mechabellum-assets.mpack` (`kind: "overlay"`, `extends: "mechabellum"`), verifies HUD catalog coverage, and with `--install` registers it in the local Pack Store via `mechcore pack add` (rule `blake3` fingerprint remains identical). Attach it to a profile so `mechbench` loads all 2D/3D/HUD/VFX assets dynamically via `mechcore rpc`:
+`mct pack overlay` merges `mechtools/assets/mechabellum/` + `<work_root>/player/<GAME_VERSION>/` into a single `mechabellum-assets.mpack` (`kind: "overlay"`, `extends: "mechabellum"`), verifies HUD catalog coverage, and with `--install` registers it in the local Pack Store via `mechcore pack add` (rule `blake3` fingerprint remains identical). Keep extracted assets outside the standalone `mechbench_repo` checkout. Attach the overlay to a profile so `mechbench` loads all 2D/3D/HUD/VFX assets dynamically via `mechcore rpc`:
 
 ```sh
 mechcore pack profile set mechabellum --base packs/mechabellum --overlay mechabellum-assets
