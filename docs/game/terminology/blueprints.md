@@ -3,7 +3,7 @@
 The blueprints a side can buy.
 
 <!-- names: blueprints -->
-| ID | English | 中文 | Document name |
+| ID | English | Chinese | Document name |
 | ---: | --- | --- | --- |
 | 1 | Sticky Oil Bomb | 黏油弹 | `sticky_oil_bomb` |
 | 2 | Field Recovery | 战地回收 | `field_recovery` |

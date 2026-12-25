@@ -1,47 +1,47 @@
-# 1v1 地图与中立水晶（1v1 Maps）
+# 1v1 Maps
 
-标准 1v1 布局通过 `map_id`（缺省取 `1021`）选择 `ConfigDataContainer.matchSettings` 行及其指向的 `MapData`（详见 `mechpacks/packs/mechabellum/data/maps.json`）：
+Standard 1v1 layouts select a `ConfigDataContainer.matchSettings` row and its referenced `MapData` by `map_id` (defaulting to `1021`; see `mechpacks/packs/mechabellum/data/maps.json`):
 
-| MapID | 地图 | 变体 | MapData |
+| MapID | Map | Variant | MapData |
 | ---: | --- | --- | --- |
-| `1001` / `1031` / `1032` | Railway Town | 日 / 黄昏 / 深夜 | `map_1V1Desert_default`（含 73 颗 3 级优先水晶，均在蓝方半场） |
-| `1011` / `1012` | Forest Eye | 普通 / 锦标赛（仅回合上限不同） | `map_1V1Grass`（全为 1 级优先水晶） |
-| `1021` | Training Base | 普通模式 | `map_1V1MilitaryBase`（全为 1 级优先水晶） |
+| `1001` / `1031` / `1032` | Railway Town | Day / Dusk / Night | `map_1V1Desert_default` (includes 73 priority-3 crystals, all in blue's half) |
+| `1011` / `1012` | Forest Eye | Normal / Tournament (differs only in round limit) | `map_1V1Grass` (all priority-1 crystals) |
+| `1021` | Training Base | Normal mode | `map_1V1MilitaryBase` (all priority-1 crystals) |
 
-`1022` 为教学模式，标准 1v1 显式拒绝。共享同一 `MapData` 的地图（如 `1001`/`1031`/`1032`）战斗结果完全相同。
+`1022` is tutorial mode and is explicitly rejected in standard 1v1. Maps sharing the same `MapData` (such as `1001`/`1031`/`1032`) produce identical combat results.
 
-## 棋盘区域与地图边界
+## Board Regions and Map Bounds
 
-所有标准 1v1 地图共用 `map_layout_1V1_default`（每方 3 个部署区，均在第 2 回合开放，标准地图不启用 `newMapMode` 扩区）。蓝方坐标系（即世界坐标系）如下，红方为其旋转 180°：
+All standard 1v1 maps share `map_layout_1V1_default` (3 deployment regions per side, all unlocked on Round 2; standard maps do not enable `newMapMode` region expansion). Blue's coordinate frame (the world coordinate frame) is shown below; red's is rotated 180°:
 
-| 区域 | `x` | `y` | 尺寸 | 朝向 |
+| Region | `x` | `y` | Size | Facing |
 | --- | --- | --- | --- | --- |
-| 主部署区 | `-300..300` | `-310..-10` | `600 × 300` | 向前（`+y`） |
-| 左侧翼 | `-360..-300` | `10..310` | `60 × 300` | 向右（`+x`） |
-| 右侧翼 | `300..360` | `10..310` | `60 × 300` | 向左（`-x`） |
+| Main region | `-300..300` | `-310..-10` | `600 × 300` | Forward (`+y`) |
+| Left flank | `-360..-300` | `10..310` | `60 × 300` | Right (`+x`) |
+| Right flank | `300..360` | `10..310` | `60 × 300` | Left (`-x`) |
 
-中线 20 m 带（`-10..10`）不属于任何部署区。**全图边界**为六个区域的无填充并集：`x ∈ [-360, 360]`、`y ∈ [-310, 310]`（`720 × 620 m`）；战场技能可用区为全图各边缩进其有效 `subEffectRange`（扩展区技能取全图，见 [battle_skill.md](battle_skill.md#几何范围与目标区域)）。落位规则见 [landing.md](landing.md)，编队朝向见 `mechcore/docs/spec/simulation/unit-rules.md`。
+The 20 m midline strip (`-10..10`) belongs to no deployment region. **Full map bounds** are the unpadded union of all six regions: `x ∈ [-360, 360]`, `y ∈ [-310, 310]` (`720 × 620 m`). Battlefield skill castable bounds inset each edge by the skill's effective `subEffectRange` (extended-area skills use the full map; see [battle_skill.md](battle_skill.md#geometric-areas-and-target-regions)). For landing rules see [landing.md](landing.md); for squad facing see `mechcore/docs/spec/simulation/unit-rules.md`.
 
-## 地图中立水晶与避障
+## Neutral Map Crystals and Collision Avoidance
 
-- 地图建筑除四座固定能量塔外，其余 `teamType = -1` 的条目为中立 `FightCrystal`，坐标经 `CrystalElement.GetPosition` 向下取整为整数米（`MapVector`）。
-- **优先级 `>= 2` 进入 RVO 树**：以各自 `pathfindingColliderPriority` 奇数位层注册为不可移动代理（仅 `map_1V1Desert_default` 存在优先级 3 水晶，阻挡优先级 `<= 3` 的 Fang/Crawler/Mustang）；优先级 `1` 的水晶不进入 RVO 树但仍参与下方碾压与弹道检测。
-- **入树顺序**：蓝塔 → 蓝建筑 → 红塔 → 红建筑 → 按地图表序的水晶 → 单位（直接影响 RVO 四叉树扩容分裂时机）。
-- **被编队压住的水晶移除**：圆形严格侵入任一部署编队旋转足迹的水晶不进入战斗（仅切边保留）。
+- Apart from the four fixed energy towers, remaining map building entries with `teamType = -1` are neutral `FightCrystal` entities whose coordinates are floored to integer meters via `CrystalElement.GetPosition` (`MapVector`).
+- **Priority `>= 2` enters the RVO tree**: Registered as immovable agents at their odd-bit layer from `pathfindingColliderPriority` (only `map_1V1Desert_default` has priority-3 crystals, which block priority `<= 3` units such as Fang, Crawler, and Mustang); priority-`1` crystals do not enter the RVO tree but still participate in trampling and projectile checks below.
+- **Tree insertion order**: Blue towers -> blue buildings -> red towers -> red buildings -> crystals in map-table order -> units (directly affecting RVO quadtree expansion and split timing).
+- **Removal of crystals overlapped by squads**: Crystals whose circle strictly intrudes into any deployed squad's rotated footprint do not enter combat (edge tangency is kept).
 
-## 地面碾压与弹道摧毁水晶
+## Ground Trampling and Projectile Crystal Destruction
 
-- **地面单位碾压（`BuildingCollideController`）**：碰撞优先级严格高于建筑的存活地面单位（有效可见度至 `Disappear`，空中单位不可碾压）在边缘接触（`Distance2D <= 0`）时直接 `ReduceLife` 摧毁水晶。碰撞树仅在 `BattleSystem.Init` 预处理时建一次，不含后续放置的城墙；每个建筑维护基于最大速度与树深（最大深度 7）的下次检测倒计时。`BuildingSystem` 晚于 `DeadEffectSystem` 更新，因此被碾压的水晶会留在死亡队列中**将战斗终局多推迟一帧**。
-- **弹道顺路摧毁（`BuildingDamageController`）**：弹道创建时沿路径缓存正强度的存活水晶并计算首次检测延迟；当弹道攻击强度**严格大于**水晶强度（技能正强度覆盖拥有者强度，导弹取 `Int32.MaxValue`）且命中时，移除候选并直接扣血而不中断弹道飞行。该路径早于 `DeadEffectSystem`，可在同帧出队。
+- **Ground unit trampling (`BuildingCollideController`)**: Live ground units whose collision priority strictly exceeds the building's (effective visibility up to `Disappear`; air units cannot trample) directly call `ReduceLife` to destroy the crystal on edge contact (`Distance2D <= 0`). The collision tree is built once during `BattleSystem.Init` preprocessing and excludes walls placed later; each building maintains a countdown to its next check based on max speed and tree depth (max depth 7). Because `BuildingSystem` updates after `DeadEffectSystem`, a trampled crystal stays in the death queue and **delays combat termination by one extra frame**.
+- **In-flight projectile destruction (`BuildingDamageController`)**: On creation, a projectile caches live positive-strength crystals along its path and computes the initial check delay; when projectile attack strength **strictly exceeds** crystal strength (positive skill strength overrides owner strength; missiles use `Int32.MaxValue`) and hits, the candidate is removed and directly takes damage without interrupting projectile flight. This path runs before `DeadEffectSystem`, so the crystal dequeues on the same frame.
 
-## 锚点
+## Anchors
 
-- 地图区域与边界：`MapData.layoutName`、`MapLayout.playerTerritories`、`PlayerTerritory.mainRegionID`、`MapRegion.activeRound`、`Map.RefreshBound`、`PlayerTerritory.RefreshBound`、`MapRegion.MapRegion`、`PlayerController.GetRegionForCommanderSkill`、`CommanderSkillBase.IsEnableAreaExtend`、`MatchSetting.get_RegionSizeOffset`、`MapSystem.TryLoadNewMapData`、`MatchSetting.mapData`
-- 水晶创建、取整与 RVO 注册：`MapData.buildingDatas`、`BuildingData.teamType`、`BuildingData.enablePathfinding`、`BuildingData.pathfindingColliderPriority`、`FightCrystal.FightCrystal`、`RVOControllerFixed.SetRadius`、`RVOControllerFixed.RefreshCollideInfo`、`CrystalElement.GetPosition`、`MapVector.MapVector`、`FightBuildingLoader.Load`、`FightController.CreateFightTower`、`FightController.CreateFightBuilding`
-- 地面碾压与终局门禁：`BuildingCollideController.IsAvailableBuilding`、`BuildingCollideController.Update`、`BuildingCollideController.Check`、`BuildingCollideController.IsMechMoveIntoBuilding`、`BuildingFunctionController.Init`、`BuildingSystem.Preprocess`、`BuildingSystem.OnFightStart`、`BuildingSystem.AddBuilding`、`BattleSystem.Init`、`BuildingSystem.Update`、`FightController.AddModules`、`FightActor.ReduceLife`、`DeadEffectSystem.IsStepFinish`、`FightCrystal.OnDead`
-- 弹道顺路摧毁：`BuildingDamageController.IsAvailableBuilding`、`ProjectileController.GenerateTargetBuildings`、`ProjectileController.IsHitBuilding`、`ProjectileController.OnHitBuilding`、`FightProjectile.Update`、`FightProjectile.GetAttackStrength`、`FightProjectileSkill.GameRiver.Fight.IProjectileDataSource.GetAttackStrength`、`FightLandMine.GameRiver.Fight.IProjectileDataSource.GetAttackStrength`、`ConstructionData.ConstructionData`、`ConstructionData.GetAttackStrenth`、`LineRange.Contains`、`FightUtility.IsLineCrossSphere`
+- Map regions and bounds: `MapData.layoutName`, `MapLayout.playerTerritories`, `PlayerTerritory.mainRegionID`, `MapRegion.activeRound`, `Map.RefreshBound`, `PlayerTerritory.RefreshBound`, `MapRegion.MapRegion`, `PlayerController.GetRegionForCommanderSkill`, `CommanderSkillBase.IsEnableAreaExtend`, `MatchSetting.get_RegionSizeOffset`, `MapSystem.TryLoadNewMapData`, `MatchSetting.mapData`
+- Crystal creation, flooring, and RVO registration: `MapData.buildingDatas`, `BuildingData.teamType`, `BuildingData.enablePathfinding`, `BuildingData.pathfindingColliderPriority`, `FightCrystal.FightCrystal`, `RVOControllerFixed.SetRadius`, `RVOControllerFixed.RefreshCollideInfo`, `CrystalElement.GetPosition`, `MapVector.MapVector`, `FightBuildingLoader.Load`, `FightController.CreateFightTower`, `FightController.CreateFightBuilding`
+- Ground trampling and end-of-fight gating: `BuildingCollideController.IsAvailableBuilding`, `BuildingCollideController.Update`, `BuildingCollideController.Check`, `BuildingCollideController.IsMechMoveIntoBuilding`, `BuildingFunctionController.Init`, `BuildingSystem.Preprocess`, `BuildingSystem.OnFightStart`, `BuildingSystem.AddBuilding`, `BattleSystem.Init`, `BuildingSystem.Update`, `FightController.AddModules`, `FightActor.ReduceLife`, `DeadEffectSystem.IsStepFinish`, `FightCrystal.OnDead`
+- In-flight projectile destruction: `BuildingDamageController.IsAvailableBuilding`, `ProjectileController.GenerateTargetBuildings`, `ProjectileController.IsHitBuilding`, `ProjectileController.OnHitBuilding`, `FightProjectile.Update`, `FightProjectile.GetAttackStrength`, `FightProjectileSkill.GameRiver.Fight.IProjectileDataSource.GetAttackStrength`, `FightLandMine.GameRiver.Fight.IProjectileDataSource.GetAttackStrength`, `ConstructionData.ConstructionData`, `ConstructionData.GetAttackStrenth`, `LineRange.Contains`, `FightUtility.IsLineCrossSphere`
 
-## 未确立
+## Unresolved
 
-- 优先级 1 水晶不入 RVO 树、编队压住水晶被剔除、以及双塔排在水晶之前入树的具体原生筛选方法尚未逐一定位（当前由实机对比确立）。
-- 弹道被高强度水晶阻挡或范围溅射波及水晶的路径，以及贴地图边缘释放战场技能尚未有实机样本。
+- The exact native filtering methods excluding priority-1 crystals from the RVO tree, culling squad-overlapped crystals, and inserting towers ahead of crystals have not each been pinpointed in code (currently established via live-game comparison).
+- Paths where projectiles are blocked by high-strength crystals or where area splash hits crystals, as well as casting battlefield skills flush against map edges, do not yet have live-game samples.

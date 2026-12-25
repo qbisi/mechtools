@@ -10,21 +10,21 @@ from mct import rules_anchors
 
 
 class RulesAnchorsParsingTest(unittest.TestCase):
-    def test_parses_compact_chinese_anchor_section(self) -> None:
+    def test_parses_compact_anchor_section(self) -> None:
         doc = """\
-# 示例规则
+# Sample Rule
 
-正文不解析 `IgnoredType.IgnoredMethod`。
+Body text does not parse `IgnoredType.IgnoredMethod`.
 
-## 锚点
+## Anchors
 
-- 核心更新：`FightingState.Update`、`FightCoreSystem.TeamUpdate`
-  以及显式接口 `FightMech.GameRiver.Fight.IAttacker.IsAttackingEnergyShield`
-- 嵌套类：`Outer.Inner.Run`
+- Core update: `FightingState.Update`, `FightCoreSystem.TeamUpdate`,
+  and explicit interface `FightMech.GameRiver.Fight.IAttacker.IsAttackingEnergyShield`
+- Nested class: `Outer.Inner.Run`
 
-## 未确立
+## Unresolved
 
-- 此处提及的 `Unresolved.SkipMe` 不纳入锚点。
+- Mentioning `Unresolved.SkipMe` here is not treated as an anchor.
 """
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "sample.md"
@@ -44,13 +44,13 @@ class RulesAnchorsParsingTest(unittest.TestCase):
 
     def test_ignores_non_anchor_sections(self) -> None:
         doc = """\
-# 仅测试非锚点章节
+# Non-anchor Sections Only
 
-## 说明
+## Notes
 
 - `Ignored.InBody`
 
-## 未确立
+## Unresolved
 
 - `Ignored.InUnresolved`
 """

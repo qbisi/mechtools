@@ -1,8 +1,9 @@
 # Terminology
 
 What the game and this repository call things, in English and in Simplified
-Chinese. Chinese documentation under [`docs/game/`](../README.md) uses these
-terms so readers can map each concept to the English name in the code.
+Chinese. Documentation under [`docs/game/`](../README.md) uses these English
+terms alongside the game's official Simplified Chinese localization so readers
+can map each concept to the English identifier in code.
 
 | File | What it names | Written |
 | --- | --- | --- |

@@ -8,7 +8,7 @@ rules documents cite them; it says where to look, not what the code does.
 
 ## Match
 
-| English | 中文 | Source | Build | Meaning |
+| English | Chinese | Source | Build | Meaning |
 | --- | --- | --- | --- | --- |
 | match | 对局 | ours | `MatchSetting` | one game between two sides, from the opening to the end, played over rounds |
 | round | 回合 | game | `PlayerRoundRecord` | one turn of a match: both sides buy and place, then a fight is fought |
@@ -24,7 +24,7 @@ rules documents cite them; it says where to look, not what the code does.
 
 ## Economy
 
-| English | 中文 | Source | Build | Meaning |
+| English | Chinese | Source | Build | Meaning |
 | --- | --- | --- | --- | --- |
 | supply | 补给 | game | `supply` fields | the currency a side spends in the shop |
 | shop | 商店 | game | `cardDatas` | where a side buys units and cards each round |
@@ -38,7 +38,7 @@ rules documents cite them; it says where to look, not what the code does.
 
 ## Forces
 
-| English | 中文 | Source | Build | Meaning |
+| English | Chinese | Source | Build | Meaning |
 | --- | --- | --- | --- | --- |
 | unit | 单位 | game | `MechData`, `CardData` | a kind of mech, and the type a formation is made of |
 | formation | 编队 | ours | `CardElement`, `MechTeam` | the mechs bought as one and placed as one, which level and research together |
@@ -55,7 +55,7 @@ rules documents cite them; it says where to look, not what the code does.
 
 ## Fight
 
-| English | 中文 | Source | Build | Meaning |
+| English | Chinese | Source | Build | Meaning |
 | --- | --- | --- | --- | --- |
 | fight | 战斗 | ours | `FightingState`, `FightCoreSystem` | the part of a round where the board plays itself out |
 | tick | 帧 | ours | | one step of a fight's simulation |

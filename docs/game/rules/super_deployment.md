@@ -1,39 +1,39 @@
-# 侧翼行军单位（Travelling Units / Super Deployment）
+# Travelling Units (Super Deployment)
 
-部署在两侧翼的编队开战时处于行军（travelling）态：首帧即站在布局坐标处、初始残血、每秒回复一次、行军时间届满后全员同时抵达。抵达前可被索敌与击杀，但自身不行动。常量 `superDeploymentLifeRate`（`0.4`）与 `superDeploymentTravelTime`（`8 s`）见 `catalogs/constants.super_deployment`。
+Squads deployed on the two flanks start combat in the travelling state: on tick 1 they already stand at their deployment coordinates with reduced starting HP, heal once per second, and arrive simultaneously when travel time expires. Before arrival they can be targeted and killed, but take no actions themselves. Constants `superDeploymentLifeRate` (`0.4`) and `superDeploymentTravelTime` (`8 s`) are in `catalogs/constants.super_deployment`.
 
-## 在场但不更新
+## Present on Field Without Updating
 
-- 行军单位自开战起即在 `FightTeam.activeMeches` 中计入存活，可被敌方索敌与击杀，也会执行开战预搜索拿到首个锁定（但攻击目标需抵达后首次更新才搜索）。
-- `FightCoreSystem.TeamUpdate` 跳过 `IsSuperDeployment` 单位的 `FightMech.Update`（含胜负已决排空期，直至最终 `ExitFight` 才清锁离态）：技能不索敌/开火/冷却、移动不推进、增益不走表、无 RVO 代理（`MotionController.EnterFight` 跳过 `RVOControllerFixed.Active`，其他单位直接穿过）。战斗因待决召唤短暂停歇时不重置其已抽攻击间隔，行军时钟每帧只计一次。
+- Travelling units count as alive in `FightTeam.activeMeches` from battle start, can be targeted and killed by enemies, and run battle-start pre-search to acquire an initial lock (though an attack target is searched only on the first update after arrival).
+- `FightCoreSystem.TeamUpdate` skips `FightMech.Update` for `IsSuperDeployment` units (including during post-decision drain until final `ExitFight` clears locks and exits state): skills neither search, fire, nor cool down; movement does not advance; buffs do not tick; and no RVO agent exists (`MotionController.EnterFight` skips `RVOControllerFixed.Active`, so other units walk straight through them). When combat pauses briefly for pending summons, their drawn attack interval is not reset, and the travel clock still ticks once per frame.
 
-## 残血、定时回血与同步抵达
+## Reduced Starting HP, Periodic Healing, and Synchronized Arrival
 
-`SuperDeploymentController.EnterTravel` 将初始血量设为 `trunc(max_life × superDeploymentLifeRate)`（Q32.32 乘积截断）。每方一个控制器，在 `InterceptSystem` 之后按序更新：
+`SuperDeploymentController.EnterTravel` sets initial HP to `trunc(max_life × superDeploymentLifeRate)` (Q32.32 product truncation). Each team has one controller, updated in order after `InterceptSystem`:
 
-1. 将逻辑帧长累加至 `travelTime` 与 `recoveryTime`；
-2. 当 `recoveryTime >= 1 s`（`FPoint.op_GreaterThanOrEqual`，含 43-raw 容差）时减去 `1 s`，为所有存活行军单位回复 `max_life × (1 - rate) / travelTime`（因 20 帧 = `1 s - 16 raw`，前两次回血在第 20、40 帧，第三次在第 61 帧，第 8 次与抵达同在第 161 帧）；
-3. 当 `travelTime >= TravelTime()` 时，`FinishTranvel` 按列表顺序先激活移动（创建 RVO 代理，经历零坐标[首棵树](rvo.md#首棵树)）再退出行军态。`TravelTime() = base × (1 + superDeploymentTimeChangeRate)`；Quick Teleport 写入 `-0.5` 将行军减半（不可叠加两份）。
+1. Adds the logic tick duration to both `travelTime` and `recoveryTime`;
+2. When `recoveryTime >= 1 s` (`FPoint.op_GreaterThanOrEqual`, with 43-raw tolerance), subtracts `1 s` and heals all alive travelling units by `max_life × (1 - rate) / travelTime` (since 20 ticks = `1 s - 16 raw`, the first two heals land on ticks 20 and 40, the third on tick 61, and the 8th coincides with arrival on tick 161);
+3. When `travelTime >= TravelTime()`, `FinishTranvel` iterates the list in order to activate movement first (creating RVO agents that experience the zero-coordinate [first tree](rvo.md#first-tree)) and then exit the travelling state. `TravelTime() = base × (1 + superDeploymentTimeChangeRate)`; Quick Teleport writes `-0.5` to halve travel time (two copies do not stack).
 
-行军中阵亡的单位在当帧行军更新后经 `OnMechDead` 移出；但 `FinishTranvel` 处理整个留存列表，因此抵达当帧被打至 0 血的单位仍先退出行军再跑死亡回调（普通单位在 `DeadEffectSystem.Update` 死亡回调后停用效果，召唤单位在 `FightMech.OnDead` 内部停用）。战斗可带着仍在行军的单位直接结束；战斗提前退出时 `OnExitFight` 调用 `ExitTravel` 激活效果但不激活移动（按当前阵营归属处理，含行军中被控制的单位）。
+Units killed mid-travel are removed via `OnMechDead` after that tick's travel update; however, `FinishTranvel` processes the entire remaining list, so a unit reduced to 0 HP on the arrival tick still exits travelling first before running its death callback (regular units deactivate effects after `DeadEffectSystem.Update` death callbacks, while summoned units deactivate inside `FightMech.OnDead`). Battle can end directly with units still travelling; on early battle exit, `OnExitFight` calls `ExitTravel`, activating effects without activating movement (processed under current team ownership, including units mind-controlled mid-travel).
 
-## 战前修正与抵达激活
+## Pre-Battle Modifiers and Arrival Activation
 
-- **静态属性修正**：军官、科技、装备、能量塔技能在构图期通过 `AddData` 照常写入（不区分行军），因此初始残血与回血均按修正后的最大生命计算。
-- **由 `ActiveCheck` 门控的效果推迟至抵达激活**：
-  - 侧翼放置时 `OnEnterSuperDeployment` 调用 `DeactiveEffect` 停用效果，抵达时 `ActiveEffect` 统一开启；
-  - 领域索敌科技（`SearchTargetSpecificProvider`）行军期间移除专属射程/评分偏置并回退 `Normal` 索敌，抵达后恢复 `DistanceIntensify`；
-  - 额外武器行军中无论开/关都不更新，抵达后行为完全一致，因此录制忽略行军期技能状态（`mechcore/docs/spec/mcfr/mcfr.md`）；
-  - 生产线（`SupportUnitProvider`）行军中禁用但计时继续，抵达首帧（第 161 帧）即产出首波；
-  - 随身 Barrier（`AdvancedEnergyShieldProvider`）行军中处于未激活空能量态，抵达时满能激活并排在己方现存护盾之后；若抵达时受 EMP 禁科技，仍先满能激活再由禁用保存能量，待 EMP 结束后恢复；
-  - 个人护盾与自愈（`EnergyShieldProvider`、`AutoRecoveryEffectProvider`）行军中关闭，抵达时满盾开启/重新计时。
+- **Static stat modifiers**: Officers, technologies, equipment, and tower skills are applied normally via `AddData` during setup (without distinguishing travelling state), so both reduced starting HP and periodic heals use the modified max HP.
+- **Effects gated by `ActiveCheck` are deferred until arrival**:
+  - On flank placement, `OnEnterSuperDeployment` calls `DeactiveEffect` to deactivate effects, and `ActiveEffect` enables them together on arrival;
+  - Domain-targeting technologies (`SearchTargetSpecificProvider`) remove their specialized range/score bias during travel and fall back to `Normal` targeting, restoring `DistanceIntensify` on arrival;
+  - Extra weapons do not update while travelling regardless of on/off state and behave identically upon arrival, so recordings ignore skill state during travel (`mechcore/docs/spec/mcfr/mcfr.md`);
+  - Production lines (`SupportUnitProvider`) are disabled during travel while their timer keeps ticking, spawning the first wave on the arrival tick (tick 161);
+  - Attached Barriers (`AdvancedEnergyShieldProvider`) stay inactive with empty energy during travel and activate at full energy on arrival, ordered behind existing allied shields; if EMP-disabled on arrival, they still activate at full energy first and then have their energy saved by disablement, restoring once EMP ends;
+  - Personal shields and auto-recovery (`EnergyShieldProvider`, `AutoRecoveryEffectProvider`) stay off during travel and turn on at full shield / restart their timer on arrival.
 
-## 锚点
+## Anchors
 
-- 行军跳过与 RVO 延迟激活：`FightCoreSystem.TeamUpdate`、`FightMech.IsSuperDeployment`、`MotionController.EnterFight`、`RVOControllerFixed.Active`、`FightController.AddModules`
-- 残血、回血、抵达与死亡/退场：`SuperDeploymentController.EnterTravel`、`SuperDeploymentController.Update`、`SuperDeploymentController.TravelTime`、`SuperDeploymentController.FinishTranvel`、`SuperDeploymentController.OnMechDead`、`SuperDeploymentSystem.OnExitFight`、`SuperDeploymentController.OnExitFight`、`SuperDeploymentController.ExitTravel`、`DeadEffectSystem.Update`、`FightMech.OnDead`、`FightMech.IsSummonMech`
-- 效果停用与抵达激活：`EffectProvider.AddEffect`、`EffectProvider.ActiveCheck`、`EffectProvider.IsLockedEffect`、`BattleSystem.OnEnterSuperDeployment`、`FightEffectSystem.DeactiveEffect`、`FightEffectSystem.ActiveEffect`、`ExtraSkillProvider.DisableSkill`、`SearchTargetSpecificProvider.DoDeactive`、`SearchTargetSpecificProvider.DoActive`、`FightSkill.ChangeSearchTargetType`、`SupportUnitProvider.Deactive`、`SupportUnitProvider.Active`、`SupportUnitSystem.Disable`、`SupportUnitSystem.Enable`、`AdvancedEnergyShieldProvider.DoDeactive`、`AdvancedEnergyShieldProvider.DoActive`、`AdvancedEnergyShieldSystem.ActiveEnergyShield`、`FightEffectMananger.ActiveEffect`、`FightEffectMananger.RefreshOtherEffect`、`AdvancedEnergyShieldProvider.DisableEffect`、`AdvancedEnergyShieldProvider.EnableEffect`、`AdvancedEnergyShieldController.Disable`、`AdvancedEnergyShieldController.Enable`、`EnergyShieldProvider.DoDeactive`、`EnergyShieldProvider.DoActive`、`AutoRecoveryEffectProvider.DoDeactive`、`AutoRecoveryEffectProvider.DoActive`、`AutoRecoverySystem.RemoveMech`、`AutoRecoverySystem.AddMech`
+- Travel skip and deferred RVO activation: `FightCoreSystem.TeamUpdate`, `FightMech.IsSuperDeployment`, `MotionController.EnterFight`, `RVOControllerFixed.Active`, `FightController.AddModules`
+- Reduced HP, healing, arrival, and death/exit: `SuperDeploymentController.EnterTravel`, `SuperDeploymentController.Update`, `SuperDeploymentController.TravelTime`, `SuperDeploymentController.FinishTranvel`, `SuperDeploymentController.OnMechDead`, `SuperDeploymentSystem.OnExitFight`, `SuperDeploymentController.OnExitFight`, `SuperDeploymentController.ExitTravel`, `DeadEffectSystem.Update`, `FightMech.OnDead`, `FightMech.IsSummonMech`
+- Effect deactivation and arrival activation: `EffectProvider.AddEffect`, `EffectProvider.ActiveCheck`, `EffectProvider.IsLockedEffect`, `BattleSystem.OnEnterSuperDeployment`, `FightEffectSystem.DeactiveEffect`, `FightEffectSystem.ActiveEffect`, `ExtraSkillProvider.DisableSkill`, `SearchTargetSpecificProvider.DoDeactive`, `SearchTargetSpecificProvider.DoActive`, `FightSkill.ChangeSearchTargetType`, `SupportUnitProvider.Deactive`, `SupportUnitProvider.Active`, `SupportUnitSystem.Disable`, `SupportUnitSystem.Enable`, `AdvancedEnergyShieldProvider.DoDeactive`, `AdvancedEnergyShieldProvider.DoActive`, `AdvancedEnergyShieldSystem.ActiveEnergyShield`, `FightEffectMananger.ActiveEffect`, `FightEffectMananger.RefreshOtherEffect`, `AdvancedEnergyShieldProvider.DisableEffect`, `AdvancedEnergyShieldProvider.EnableEffect`, `AdvancedEnergyShieldController.Disable`, `AdvancedEnergyShieldController.Enable`, `EnergyShieldProvider.DoDeactive`, `EnergyShieldProvider.DoActive`, `AutoRecoveryEffectProvider.DoDeactive`, `AutoRecoveryEffectProvider.DoActive`, `AutoRecoverySystem.RemoveMech`, `AutoRecoverySystem.AddMech`
 
-## 未确立
+## Unresolved
 
-- 双方行军单位在列表中的精确排序依据（超出当前录制一致的身份序）以及未实测覆盖的通用 `EffectProvider` 子类抵达行为尚未逐一验证。
+- Exact ordering criteria for both teams' travelling units in their lists (beyond identity order matching current recordings) and arrival behavior of untested generic `EffectProvider` subclasses have not been individually verified.

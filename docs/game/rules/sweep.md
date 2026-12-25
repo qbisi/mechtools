@@ -1,38 +1,38 @@
-# 扫射技能（Sweep）
+# Sweep
 
-扫射（`FightSweepSkill` / `SweepAttackPerformer`，代表单位 Abyss 主技能）在目标处展开一条分段的伤害条带，按间隔逐段推进打击。配置参数见 `catalogs/units.json`（`units.abyss.attack.path`）；Abyss 武器静息朝前且无独立旋转变换（`FightWeapon.rotateType`）。
+Sweep (`FightSweepSkill` / `SweepAttackPerformer`, exemplified by Abyss's main skill) projects a segmented damage strip across the target, advancing segment by segment at a fixed interval. Config parameters are in `catalogs/units.json` (`units.abyss.attack.path`); Abyss's weapon rests forward with no independent rotation transform (`FightWeapon.rotateType`).
 
-## 条带几何与方向交替
+## Strip Geometry and Direction Alternation
 
-攻击等待结束进入首帧准备（`FirstPrepare` → `CreateAttackArea`）时确定条带：
+The strip is determined when attack wait finishes and first-tick preparation runs (`FirstPrepare` → `CreateAttackArea`):
 
-- **中心与方向**：若实际攻击目标为建筑则以建筑为中心，否则以锁定目标为中心；若扫射不穿盾、锁定目标在敌方护盾内且护盾中心更近，则中心改取护盾中心，但**条带朝向仍按原目标到自身的连线计算**（换中心不转方向）。若原目标与自身水平坐标完全重合，方向回退为 `-FightTransform.GetLookDirection`。启用 `isPerpendicular` 时方向旋转 90°。
-- **奇偶交替与计数重置**：`SkillAttackController.totalAttackCount`（每次 `PerformAttack` 递增）为偶数时沿反向扫射。离开攻击态不重置该计数；但 `EnterFight` / `ExitFight` 会调用 `ResetInFightAttackData` 清零（若战斗因待决召唤短暂停歇导致技能退出，恢复后重新从首次方向起算）。
-- **分段**：长 `length`、宽 `width` 的条带均分为 `damage_times` 段 `LineRange`。
+- **Center and direction**: Centered on the structure if the actual attack target is a structure, otherwise on the lock target; if the sweep does not pierce shields, the lock target is inside an enemy shield, and the shield center is closer, the center switches to the shield center, while **strip direction is still computed along the line from the original target to self** (shifting the center does not rotate direction). If the original target's horizontal coordinates coincide exactly with self, direction falls back to `-FightTransform.GetLookDirection`. Enabling `isPerpendicular` rotates direction by 90°.
+- **Even/odd alternation and count reset**: When `SkillAttackController.totalAttackCount` (incremented on each `PerformAttack`) is even, the sweep runs in the reverse direction. Leaving attack state does not reset this count; however, `EnterFight` / `ExitFight` calls `ResetInFightAttackData` to zero it (if combat briefly pauses for pending summons causing the skill to exit, it resumes from the initial direction).
+- **Segmentation**: The strip of length `length` and width `width` is divided evenly into `damage_times` `LineRange` segments.
 
-## 逐段打击、目标树与命中次数上限
+## Segment Progression, Target Tree, and Hit Caps
 
-- 经过 `damage_delay` 后每隔 `damage_interval` 打击下一段（Abyss 为每 2 帧一段，共 20 段）。每次打击区域覆盖**上一段起点到当前段终点**。
-- **目标树粗筛**：先用 `LineRange` 查询敌方 `FightQuadtree`（`IsLinePassThroughRect` 会将斜率与截距转整后再判角点）；未命中的树节点内单位即使圆形几何相交也不会进入候选。
-- **空间域与半径上限**：仅打击与起扫时瞄准目标同空间域（空/地）的敌人；同一单位被命中过之后，仅当**已命中次数低于其半径对应上限**（`GetMaxDamageTimesByRadius` 查 `hit_caps` 中首个 `>= 半径` 的条目，超出全部半径则无上限）且**仅与当前新段相交（不碰前段）**时才再次受击。
-- **不中断**：扫射期间不因目标阵亡而中止，也不执行目标检查（继续指向已死目标，移动闲置）；最后一段打击后的下一帧恢复检查并释放死锁。
+- After `damage_delay`, the next segment strikes every `damage_interval` (for Abyss, 1 segment every 2 ticks, 20 segments total). Each strike area covers from **the previous segment's start to the current segment's end**.
+- **Target-tree coarse filter**: First queries the enemy `FightQuadtree` with `LineRange` (`IsLinePassThroughRect` converts slope and intercept to integers before checking corners); units inside unhit tree nodes never enter candidates even if their circle geometrically intersects the strip.
+- **Domain and radius hit caps**: Hits only enemies in the same domain (air/ground) as the target aimed at when the sweep began; once a unit has been hit, it can be hit again only if **its hit count is below the cap for its radius** (`GetMaxDamageTimesByRadius` looks up the first entry in `hit_caps` with `>= radius`, or uncapped if larger than all entries) and it **intersects only the new current segment (not the previous segment)**.
+- **No interruption**: A sweep neither aborts when the target dies nor performs target checks while active (continuing to face the dead target while movement stays idle); target checks resume on the tick after the final segment strike and release the dead lock.
 
-## 护盾交互
+## Shield Interaction
 
-不穿盾的扫射：
-- **射程判定**：锁定目标在护盾内时，锁定目标与护盾中心任一进入射程即视为在射程内；护盾破碎后改测锁定目标。
-- **护盾拦截**：若当次打击区域的起点、中点或终点（**在目标空间域高度上**，空中取 `IFightSetting.GetAirHeight`，而非压平到地面）落入不包含施放者的敌方护盾（含 Barrier），则本段改为仅对护盾造成伤害，不伤及任何单位；否则跳过受盾保护的单位。
+For sweeps that do not pierce shields:
+- **Range check**: When the lock target is inside a shield, the target is considered in range if either the lock target or the shield center is in range; once the shield breaks, range is measured to the lock target.
+- **Shield interception**: If the start, midpoint, or end of the current strike area (**at the target domain's altitude**, using `IFightSetting.GetAirHeight` for air rather than flattening to ground) falls inside an enemy shield (including Barrier) that does not contain the caster, that segment damages only the shield and harms no units; otherwise shield-protected units are skipped.
 
-## 扫射科技
+## Sweep Technologies
 
-`SweepSkillIntensifyTech`（如 Abyss 的 Vertical Sweep）通过 `SweepSkillIntensifyEffectProvider` 动态改写条带长度、宽度、是否垂直、是否反向与是否禁用交替方向（Vertical Sweep 改为沿连线单向扫射并提高伤害）。科技被禁用时 `TryApply(false)` 还原基线，重新启用时再次应用；进行中的扫射自下一帧起读取更新值。
+`SweepSkillIntensifyTech` (such as Abyss's Vertical Sweep) dynamically modifies strip length, width, perpendicularity, reversal, and alternation disablement via `SweepSkillIntensifyEffectProvider` (Vertical Sweep switches to a unidirectional sweep along the target line with increased damage). When the technology is disabled, `TryApply(false)` restores baseline values, and re-enabling reapplies them; an in-progress sweep reads the updated values starting on the next tick.
 
-## 锚点
+## Anchors
 
-- 条带几何、重合朝向回退与线段相交：`FightSweepSkill.CreateAttackArea`、`FightTransform.GetLookDirection`、`FQuaternion.AngleAxis`、`FQuaternion.op_Multiply`、`LineRange.Overlaps`、`LineRange.Contains`、`RectRange.Contains`、`FightUtility.CalculateIsDistanceFromPointToLineBiggerThanValue2D`、`FightUtility.IsLinePassThroughRect`、`FightUtility.CalculateIntersection`
-- 分段推进、计数与半径命中上限：`SweepAttackPerformer.Start`、`SweepAttackPerformer.FirstPrepare`、`SweepAttackPerformer.TryPerformEffect`、`SweepAttackPerformer.Perform`、`SweepAttackPerformer.IsInterruptedByInvalidTarget`、`SweepAttackPerformer.IsEnableCheckTarget`、`SweepSkillData.GetMaxDamageTimesByRadius`、`DamageEffect.PerformInRange`、`RangeTargetCalculator.CalculateRangeActorsInFightRangeInternal`、`SkillAttackController.PerformAttack`、`SkillAttackController.ChangeToNextPhase`、`SkillAttackController.ResetTotalAttackCount`、`SkillAttackController.totalAttackCount`
-- 护盾高度拦截、科技改写与武器旋转：`FightSweepSkill.CheckIsLockTargetInEnergyShield`、`SkillAttackRangeChecker.IsAttackTargetInAttackRange`、`FightCalculator.IsFightRangeInEnergyShield`、`IFightSetting.GetAirHeight`、`FightCalculator.IsActorInEnergyShield`、`FightSkill.IsActorProtectedByEnergyShield`、`SweepSkillIntensifyEffectProvider`、`FightSweepSkill.ChangeLength`、`FightSweepSkill.ChangeWidth`、`FightSweepSkill.ChangePerpendicular`、`FightSweepSkill.ChangeReverse`、`FightSweepSkill.ChangeDisableDirectionChange`、`FightWeapon.rotateType`
+- Strip geometry, coincident-position facing fallback, and segment intersection: `FightSweepSkill.CreateAttackArea`, `FightTransform.GetLookDirection`, `FQuaternion.AngleAxis`, `FQuaternion.op_Multiply`, `LineRange.Overlaps`, `LineRange.Contains`, `RectRange.Contains`, `FightUtility.CalculateIsDistanceFromPointToLineBiggerThanValue2D`, `FightUtility.IsLinePassThroughRect`, `FightUtility.CalculateIntersection`
+- Segment progression, counts, and radius hit caps: `SweepAttackPerformer.Start`, `SweepAttackPerformer.FirstPrepare`, `SweepAttackPerformer.TryPerformEffect`, `SweepAttackPerformer.Perform`, `SweepAttackPerformer.IsInterruptedByInvalidTarget`, `SweepAttackPerformer.IsEnableCheckTarget`, `SweepSkillData.GetMaxDamageTimesByRadius`, `DamageEffect.PerformInRange`, `RangeTargetCalculator.CalculateRangeActorsInFightRangeInternal`, `SkillAttackController.PerformAttack`, `SkillAttackController.ChangeToNextPhase`, `SkillAttackController.ResetTotalAttackCount`, `SkillAttackController.totalAttackCount`
+- Shield altitude interception, technology overrides, and weapon rotation: `FightSweepSkill.CheckIsLockTargetInEnergyShield`, `SkillAttackRangeChecker.IsAttackTargetInAttackRange`, `FightCalculator.IsFightRangeInEnergyShield`, `IFightSetting.GetAirHeight`, `FightCalculator.IsActorInEnergyShield`, `FightSkill.IsActorProtectedByEnergyShield`, `SweepSkillIntensifyEffectProvider`, `FightSweepSkill.ChangeLength`, `FightSweepSkill.ChangeWidth`, `FightSweepSkill.ChangePerpendicular`, `FightSweepSkill.ChangeReverse`, `FightSweepSkill.ChangeDisableDirectionChange`, `FightWeapon.rotateType`
 
-## 未确立
+## Unresolved
 
-- 护盾多次受扫射是否受半径命中上限约束、带非零 `damage_delay`/反向/改尺寸的扫射科技以及单段内多目标受击先后顺序均未在当前构建中单独验证。
+- Whether repeated sweep hits on a shield are subject to radius hit caps, sweep technologies with non-zero `damage_delay`/reversal/size changes, and multi-target hit ordering within a single segment have not been individually verified in the current build.

@@ -1,19 +1,19 @@
-# 单位等级（Unit Levels）
+# Unit Levels
 
-已部署单位的等级（1–9）对应 `ConfigDataContainer.attributeUpgradeDatas` 的一行。其 `lifeRating` 与 `damageRating` 直接乘在单位基线血量与伤害上，**早于且独立于**任何军官/科技/装备/增益的 `DataSet` 叠加层。
+A deployed unit's level (1–9) maps to a row in `ConfigDataContainer.attributeUpgradeDatas`. Its `lifeRating` and `damageRating` multiply directly onto the unit's baseline HP and damage, **before and independently of** any officer, technology, equipment, or Buff `DataSet` modifier layers.
 
-## 规则
+## Rules
 
-- **线性倍率**：在当前构建中，1–9 级每一行的 `lifeRating` 与 `damageRating` 均恰好等于等级 `n`，即 `n` 级单位的基础血量与基础伤害为 1 级的 `n` 倍；超出 `1..=9` 的等级无配置行，布局一律拒绝。
-- **求值位置**：`FightMech.GetBaseLife` 与 `GetBaseDamage` 将 `IMechData` 基线与 `IMechLevelData` 倍率在 Q32.32 下相乘（血量转回整数，伤害以 Q32.32 交给 `DamageProperty.RefreshBaseDamage`）。随后 `DamageProperty.CalculateBaseDamage` 乘技能倍率并加技能固定值后再截断，`CalculateDamage` 最后应用动态技能与增益比率。因此军官/科技的百分比修正作用于**等级乘算后的基值**之上，而非与等级相加。
-- **不影响其他属性**：等级倍率不作用于射程、移速或攻击间隔。
+- **Linear multiplier**: In the current build, both `lifeRating` and `damageRating` on rows 1–9 equal the level `n` exactly, so a level-`n` unit has `n`× the base HP and base damage of level 1; levels outside `1..=9` have no config row and are rejected in layouts.
+- **Evaluation order**: `FightMech.GetBaseLife` and `GetBaseDamage` multiply the `IMechData` baseline by the `IMechLevelData` multiplier in Q32.32 (HP converts back to integer; damage passes in Q32.32 to `DamageProperty.RefreshBaseDamage`). `DamageProperty.CalculateBaseDamage` then multiplies by the skill multiplier, adds the flat skill value, and truncates, and `CalculateDamage` applies dynamic skill and Buff rates last. Officer and technology percentage modifiers therefore apply to the **level-multiplied base value**, rather than adding to the level multiplier.
+- **Other stats unaffected**: Level multipliers do not affect range, movement speed, or attack interval.
 
-## 锚点
+## Anchors
 
-- 等级基值乘算与配置行：`FightMech.GetBaseLife`、`FightMech.GetBaseDamage`、`AttributeUpgradeData.lifeRating`、`AttributeUpgradeData.damageRating`
-- 伤害属性接力链路：`DamageProperty.RefreshBaseDamage`、`DamageProperty.CalculateBaseDamage`、`DamageProperty.CalculateDamage`
+- Level base multiplication & config rows: `FightMech.GetBaseLife`, `FightMech.GetBaseDamage`, `AttributeUpgradeData.lifeRating`, `AttributeUpgradeData.damageRating`
+- Damage property pipeline: `DamageProperty.RefreshBaseDamage`, `DamageProperty.CalculateBaseDamage`, `DamageProperty.CalculateDamage`
 
-## 未确立
+## Unresolved
 
-- 建筑与能量塔不存在此套机甲等级倍率；9 级以上无配置行。
-- `DamageProperty.CalculateBaseDamage` 读取的 `SkillDataChangeInt.AttackValue` 未发现写入源，也无相关实机样本。
+- Constructions and towers do not have this mech-level multiplier; no config rows exist above level 9.
+- No write source or live-game sample has been found for `SkillDataChangeInt.AttackValue` read in `DamageProperty.CalculateBaseDamage`.

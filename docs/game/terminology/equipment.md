@@ -3,7 +3,7 @@
 The equipment a card or an officer hands out.
 
 <!-- names: equipment -->
-| ID | English | 中文 | Document name |
+| ID | English | Chinese | Document name |
 | ---: | --- | --- | --- |
 | 131603 | Regeneration Barrier | 再生屏障 | `regeneration_barrier` |
 | 131801 | Anti-Air Radar | 防空雷达 | `anti_air_radar` |

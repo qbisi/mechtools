@@ -1,28 +1,28 @@
-# 单位与科技归属与定价（Units and Technologies）
+# Units and Technologies
 
-每个单位对应 `ConfigDataContainer.cardDatas` 的一行及其 `mechID` 指向的 `mechDatas` 行；其可研发科技为该卡牌 `technologies` 字段列出的 ID 列表（分别落在 `level0` `TechnologyGroupData` 的对应子表）。完整实体名称与中英对照见 [terminology/units.md](../terminology/units.md) 与 [terminology/technologies.md](../terminology/technologies.md)，战斗内科技效果见 [technology_effects.md](technology_effects.md)。
+Each unit corresponds to a row in `ConfigDataContainer.cardDatas` and the `mechDatas` row pointed to by its `mechID`; its researchable technologies are the ID list in the card's `technologies` field (residing in their respective sub-tables of `level0` `TechnologyGroupData`). For complete entity names and bilingual mappings see [terminology/units.md](../terminology/units.md) and [terminology/technologies.md](../terminology/technologies.md); for in-combat technology effects see [technology_effects.md](technology_effects.md).
 
-## 归属与命名
+## Ownership & Naming
 
-- 布局与状态文档以官方英文名的蛇形拼写标识单位及科技。
-- 科技的归属**严格以卡牌 `technologies` 列表为准**，不可凭 ID 末位数字猜测（例如 `1106` 属于 Melting Point、`503101` 属于 Vortex）。
-- `CardData.defaultTechnologies` 属于新账号默认免费解锁配置，不参与对局逻辑。
+- Layout and state documents identify units and technologies using snake_case of their official English names.
+- Technology ownership is **strictly determined by the card's `technologies` list** and must not be guessed from trailing ID digits (e.g., `1106` belongs to Melting Point, `503101` belongs to Vortex).
+- `CardData.defaultTechnologies` is a new-account default free-unlock configuration and does not participate in match logic.
 
-## 研发计价
+## Research Pricing
 
-`mechpacks/packs/mechabellum/data/technologies.json` 记录每项科技的基础 `supply`，`units.*.price` 记录单位购买、解锁与升级价。对局中实际研发费用由 `UnitUtility.CalculateUpgradeTechnologyCost` 计算：
+`mechpacks/packs/mechabellum/data/technologies.json` records each technology's base `supply`, and `units.*.price` records unit purchase, unlock, and upgrade prices. Actual in-match research cost is computed by `UnitUtility.CalculateUpgradeTechnologyCost`:
 
 ```text
-cost = base_supply + 已激活科技数 × step + tech.PlayerDataChangeInt.Supply
+cost = base_supply + active_tech_count × step + tech.PlayerDataChangeInt.Supply
 ```
 
-其中步进 `step` 优先取单位自身的正值 `techUpgradeIncreaseSupplyPerCount`，否则取全局 `Config.upgradeTechnologyCostIncreaseDelta`（目录 `constants.economy`）；若 `techUpgradeMaxSupplyLimit > 0` 则受其封顶。标准军官不写入 `PlayerDataChangeInt.Supply`。
+Here `step` prefers the unit's own positive `techUpgradeIncreaseSupplyPerCount`, falling back to global `Config.upgradeTechnologyCostIncreaseDelta` (catalog `constants.economy`); if `techUpgradeMaxSupplyLimit > 0`, the cost is capped by it. Standard officers do not write `PlayerDataChangeInt.Supply`.
 
-## 锚点
+## Anchors
 
-- 单位卡牌与科技归属：`CardData.mechID`、`CardData.technologies`
-- 科技研发阶梯计价：`UnitUtility.CalculateUpgradeTechnologyCost`、`CardData.techUpgradeIncreaseSupplyPerCount`、`CardData.techUpgradeMaxSupplyLimit`、`Config.upgradeTechnologyCostIncreaseDelta`
+- Unit card & technology ownership: `CardData.mechID`, `CardData.technologies`
+- Tiered technology research pricing: `UnitUtility.CalculateUpgradeTechnologyCost`, `CardData.techUpgradeIncreaseSupplyPerCount`, `CardData.techUpgradeMaxSupplyLimit`, `Config.upgradeTechnologyCostIncreaseDelta`
 
-## 未确立
+## Unresolved
 
-- 未追踪对局外代码对 `CardData.defaultTechnologies` 的消费点；科技研发计价公式已从构建读出，尚无专项实机价格夹具。
+- Out-of-match consumers of `CardData.defaultTechnologies` have not been traced; the technology research pricing formula was read from the build without dedicated live-game price fixtures.

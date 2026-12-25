@@ -1,45 +1,45 @@
-# 攻击特效与索敌科技（Combat-Effect & Targeting Technologies）
+# Combat-Effect & Targeting Technologies
 
-本规则记录在命中、击杀、阵亡或索敌阶段改变伤害与目标选择的专项科技：斩杀线、百分比附加伤害、连锁跳跃、击杀爆炸、亡语爆炸、火与亡语酸液以及高血量优先索敌。禁科技时的切换规则见 [technology_effects.md](technology_effects.md#科技禁用switched-off)。
+This rule documents specialized technologies that alter damage or target selection on hit, kill, death, or targeting: dead-line execution, percentage additional damage, chain bounces, kill-explosion, dead-explosion, fire and dead acid, and highest-HP-first targeting. See [technology_effects.md](technology_effects.md#switched-off-technologies) for switched-off technology behavior.
 
-## 斩杀线（Dead-line / Culling Rounds）
+## Dead-Line Execution (Culling Rounds)
 
-`DeadLineEffectProvider` 为主技能注册预命中回调（`PerformPreHitEffect`），先于伤害与护盾结算：对存活非建筑单位，若当前血量 `<= GetDeadLineValue(level)` 且无残余个人护盾（除非行设忽略护盾）且攻击方未禁科技，则以自杀形式直接扣除全部剩余血量（无视减伤、护盾与隐身），不再结算常规命中伤害；攻击方计入实际扣血伤害，受击方计入斩杀线数值的承伤，事件不归属技能或弹道。
+`DeadLineEffectProvider` registers a pre-hit callback (`PerformPreHitEffect`) on the main skill, running before damage and shield resolution: for an alive non-structure unit, if current HP `<= GetDeadLineValue(level)` with no remaining personal shield (unless the row sets ignore-shield) and the attacker is not tech-disabled, all remaining HP is deducted directly as a self-kill (ignoring damage reduction, shields, and stealth), skipping normal hit damage; the attacker is credited with actual HP lost while the victim records incoming damage equal to the dead-line threshold, with no skill or projectile attribution.
 
-## 百分比附加伤害（Additional Damage / Ionization）
+## Percentage Additional Damage (Ionization)
 
-`AdditionalDamageProvider` 为主技能（及勾选 `extraSkillEffect` 的额外技能）注册命中回调：主命中（不含次生伤害）后对仍存活的受击目标调用 `FightActor.OnHitted` 追加 `trunc(remainingLife × rate)` 无源伤害。该伤害不吃受击增减伤倍率与护甲，先耗个人护盾再扣血，且不派发命中事件（不计入录制伤害与统计）。
+`AdditionalDamageProvider` registers a hit callback on the main skill (and extra skills when `extraSkillEffect` is set): after a primary hit (excluding secondary damage), calls `FightActor.OnHitted` on still-alive hit targets to deal `trunc(remainingLife × rate)` sourceless damage. This damage ignores incoming damage multipliers and armor, drains personal shield before HP, and dispatches no hit event (not recorded in damage logs or stats).
 
-## 连锁跳跃（Chain / Iteration Hit）
+## Chain Bounce (Iteration Hit)
 
-- **记录与启动**：`IterationHitEffectProvider` 在主技能（含 Raiden 编组各槽）主命中后，将受击目标写入单位的 `FightMechIgnoreTargetManager`；若该技能当前无进行中连锁，则于落点启动延迟 `GRTimer`（0.2 s）。
-- **随机跳跃**：定时器到期在 60 m（边到边）内枚举完全可见的敌方单位与防御墙（剔除塔与拦截器等非墙 `FightCrystal`），优先从 25 m 内未被忽略集合记录的候选中用本方随机数流抽取一个（无则放宽至 60 m），按 `trunc(currentSkillDamage × PowFastest(rate, hop))` 经 `DamagePerformer.Perform` 结算为主技能命中（可触发命中回调但不再起新连锁）。跳满次数或无合法目标时结束；单位所有技能连锁均结束后清空忽略表。
-- **宿主阵亡**：`SkillManager.ExitFight` 立即清空忽略表但不取消已挂起的跳跃定时器，故宿主死后待跳的连锁可能再次命中先前击中过的目标。
+- **Tracking and launch**: After a primary hit from the main skill (including each slot of Raiden's group), `IterationHitEffectProvider` records hit targets in the unit's `FightMechIgnoreTargetManager`; if that skill currently has no active chain, it starts a delayed `GRTimer` (0.2 s) at the impact position.
+- **Random bounce**: When the timer fires, enumerates fully visible enemy units and defensive walls within 60 m edge-to-edge (excluding towers and non-wall `FightCrystal` objects such as interceptors), preferring to draw one candidate via the caster's team RNG stream from unignored targets within 25 m (widening to 60 m if none exist), and resolves `trunc(currentSkillDamage × PowFastest(rate, hop))` via `DamagePerformer.Perform` as a main-skill hit (can trigger hit callbacks but does not start a new chain). Ends upon reaching max hops or finding no valid target; once all skill chains on the unit finish, clears the ignore table.
+- **Host death**: `SkillManager.ExitFight` immediately clears the ignore table without cancelling pending bounce timers, so a pending chain after the host dies can hit previously struck targets again.
 
-## 击杀爆炸（Kill-explosion / Wreckage Detonation）
+## Kill-Explosion (Wreckage Detonation)
 
-`KillExplosionEffectProvider` 在主技能主命中后，按受击顺序遍历击中的单位（跳过非单位）：凡已阵亡且击杀者为本单位者，于死点按死者的空间域（空中只炸空中、地面只炸地面）对敌我双方溅射（吃本方倒塔 Buff 倍率，无技能归属）；一旦遇到首个仍存活或死于他人之手的目标即立即中止遍历，其后死者不再引爆。
+After a main-skill primary hit, `KillExplosionEffectProvider` iterates hit units in hit order (skipping non-units): for each unit that is dead and killed by this unit, splashes both enemies and allies at the death point in the victim's domain (air splashes air only, ground splashes ground only; benefits from allied tower-down buff multiplier, no skill attribution); iteration terminates immediately upon encountering the first unit that is still alive or killed by someone else, so subsequent dead units do not detonate.
 
-## 亡语爆炸（Dead-explosion / Final Blitz）
+## Dead-Explosion (Final Blitz)
 
-`DeadExplosiveTech` 经 `DeadEffectProvider` 挂入 `DeadEffectSystem` 的爆炸控制器：单位阵亡时于死点向本单位可攻击空间域内敌我对象（`enableFriendlyFire`）在 `unitRadius + range` 范围内结算伤害，Final Blitz 按 `explosiveDamageCondition = 1` 取死时最大生命值 × 倍率，不留地形；连环炸死的目标于同帧继续引爆。通用控制器在执行期再次校验 `IDeadEffect.IsTechnologyEffect` 与 `IsTechnologyDisabled`，故致死 EMP 命中在入队后再挂 EMP 仍会压制引爆。
+`DeadExplosiveTech` attaches via `DeadEffectProvider` to `DeadEffectSystem`'s explosion controller: on death, deals damage at the death point to hostile and friendly objects (`enableFriendlyFire`) in the unit's attackable domain within `unitRadius + range`; Final Blitz uses `explosiveDamageCondition = 1` (max HP at death × multiplier) and leaves no terrain; targets killed in a chain reaction detonate on the same tick. The generic controller re-checks `IDeadEffect.IsTechnologyEffect` and `IsTechnologyDisabled` at execution time, so a lethal EMP hit that queues death and then applies EMP still suppresses detonation.
 
-## 主技能产火与亡语酸液（Fire & Dead Acid）
+## Main-Skill Fire and Dead Acid (Fire & Dead Acid)
 
-- **主技能产火（`FireIntensifyTech`）**：将等级对应的 `fire_range` 与 `fire_life_time` 写入单位 `DataSet`（与燃火额外武器共存则拒绝）。主技能每次主命中（含空地落点，不含次生伤害、禁科技或当前主目标在空中）调用 `RangeItemSystem.AddItem` 生成地面火。若锁目标与首个受击单位阵营不同或无锁，且主技能持有护盾目标，则将火点投影至护盾表面（无护盾且锁目标技能则取锁目标位置）；宿主阵亡 `ExitFight` 会清空护盾缓存，此后滞空弹直接落在实际命中点。
-- **亡语酸液（`DeadAcidRangeItemTech`）**：`DeadEffectSystem` 固定按 **Buff → 酸液 → 爆炸 → 召唤 → 重生** 顺序于 `OnDead` 之前执行。未禁科技且已着陆的阵亡单位在死点按当前阵营生成无限时单回合酸液（与战场技能酸液同源）。
+- **Main-skill fire (`FireIntensifyTech`)**: Writes level-indexed `fire_range` and `fire_life_time` into the unit's `DataSet` (rejected if coexisting with a fire-spawning extra weapon). Every main-skill primary hit (including empty-ground impacts, excluding secondary damage, tech-disabled state, or when the current main target is airborne) calls `RangeItemSystem.AddItem` to spawn ground fire. If the lock target is on a different team from the first hit unit (or there is no lock) and the main skill holds a shield target, projects the fire point onto the shield surface (if no shield and a lock target exists, uses the lock target's position); host death `ExitFight` clears the shield cache, so in-flight projectiles afterward land at the actual hit point.
+- **Dead acid (`DeadAcidRangeItemTech`)**: `DeadEffectSystem` runs strictly in **Buff → Acid → Explosion → Summon → Rebirth** order before `OnDead`. A landed unit dying while not tech-disabled spawns infinite-duration single-round acid for its current team at the death point (same source as battlefield skill acid).
 
-## 高血量优先索敌（Fortified Target Lock）
+## High-HP-First Targeting (Fortified Target Lock)
 
-`SearchTargetModifyTech` 激活时将主技能选择器切换为 `LifePriorityTargetSelector`（非 `ScoreRatingTargetSelector`，不参与帧初预准备而走实时 `Select`）：从通过过滤器的候选中筛选处于 `[minRange, range]` 边到边射程内当前血量最高的一组（含并列）交予底层评分器择优；射程内无目标时回退全部候选。禁科技时切回 `Normal`。
+When active, `SearchTargetModifyTech` switches the main skill's selector to `LifePriorityTargetSelector` (not `ScoreRatingTargetSelector`, so it bypasses tick-start preparation and runs live `Select`): from filtered candidates within `[minRange, range]` edge-to-edge, selects the subset tied for highest current HP and passes them to the underlying scorer; if no target is in range, falls back to all candidates. Reverts to `Normal` when tech-disabled.
 
-## 锚点
+## Anchors
 
-- 斩杀线与附加伤害：`DeadLineEffectProvider.RegisterMechEventInternal`、`DeadLineEffectProvider.PerformPreHitEffect`、`DamagePerformer.PerformHitTargetEffect`、`DeadLineTech.GetDeadLineValue`、`AdditionalDamageTech.GetReduceLifeRate`、`AdditionalDamageProvider.PerformHitEffect`、`FightActor.OnHitted`、`FightMech.OnHitted`、`FightEffectMananger.Sort`
-- 连锁跳跃：`IterationHitEffectProvider.PerformHitEffect`、`HitEffectControl.Init`、`IterationEffectSystem.IsIteration`、`FightMechIgnoreTargetManager.AddIgnoreBySkillHit`、`FightMechIgnoreTargetManager.OnExitFight`、`SkillManager.ExitFight`、`SkillDamageProvider.CalculateDamagePosition`
-- 击杀爆炸与亡语爆炸：`KillExplosionTech.GetExplosionDamage`、`KillExplosionEffectProvider.DoEnableEffect`、`KillExplosionEffectProvider.DoDisableEffect`、`KillExplosionEffectProvider.PerformHitEffect`、`KillExplosionEffectProvider.KillExplosionDamageProvider.GetDamage`、`KillExplosionEffectProvider.KillExplosionDamageProvider.GetTeamController`、`KillExplosionEffectProvider.KillExplosionDamageProvider.GetEffectTargetType`、`KillExplosionEffectProvider.KillExplosionDamageProvider.GetTargetType`、`KillExplosionEffectProvider.KillExplosionDamageProvider.GetSplashRange`、`KillExplosionEffectProvider.KillExplosionDamageProvider.CalculateDamagePosition`、`KillExplosionEffectProvider.KillExplosionDamageProvider.DispatchHitDamageEvent`、`SkillManager.AddHitEffect`、`FightActor.ReduceLife`、`FightActor.IsAlive`、`DeadExplosiveTechnologyData.GetRange`、`DeadExplosiveTech.GetDamageMultiplier`、`DeadExplosiveController.PerformDeadEffect`、`DeadExplosiveDamageProvider.GetDamage`、`FightActor.lifeGauge`、`IDeadEffect.IsTechnologyEffect`、`FightMech.IsTechnologyDisabled`、`DeadEffectController.IsAvaliable`、`ExplosionSkillData.IsTechnologyEffect`
-- 火、亡语酸液与高血量索敌：`FireIntensifyTechnologyData.GetRange`、`FireIntensifyEffectProvider.AddEffect`、`IHitEffectPerformer.PerformHitEffect`、`GroundFireController.GetFireMech`、`RangeItemSystem.AddItem`、`MechDataModifer.AddData`、`FightSkill.ExitFight`、`DeadEffectSystem.Init`、`DeadEffectSystem.Update`、`DeadAcidRangeItemController.PerformDeadEffect`、`DeadAcidRangeItemTech.GetRangeItemRange`、`DeadAcidRangeItemTech.GetRoundDuration`、`DeadAcidRangeItemTechnologyData.PreProcess`、`DeadEffectProvider.DisableEffect`、`DeadEffectProvider.EnableEffect`、`SearchTargetModifyTech.GetSearchTargetType`、`SkillSearchTargetProvider.DoActive`、`FightSkill.ChangeSearchTargetType`、`SearchTargetController.Change`、`LifePriorityTargetSelector.Select`、`FightTransform.Distance2D`、`MainSkillSearchTargetController.PrepareSearch`、`SkillSearchTargetController.PerformNormalSkillSearch`
+- Dead-line and additional damage: `DeadLineEffectProvider.RegisterMechEventInternal`, `DeadLineEffectProvider.PerformPreHitEffect`, `DamagePerformer.PerformHitTargetEffect`, `DeadLineTech.GetDeadLineValue`, `AdditionalDamageTech.GetReduceLifeRate`, `AdditionalDamageProvider.PerformHitEffect`, `FightActor.OnHitted`, `FightMech.OnHitted`, `FightEffectMananger.Sort`
+- Chain bounce: `IterationHitEffectProvider.PerformHitEffect`, `HitEffectControl.Init`, `IterationEffectSystem.IsIteration`, `FightMechIgnoreTargetManager.AddIgnoreBySkillHit`, `FightMechIgnoreTargetManager.OnExitFight`, `SkillManager.ExitFight`, `SkillDamageProvider.CalculateDamagePosition`
+- Kill-explosion and dead-explosion: `KillExplosionTech.GetExplosionDamage`, `KillExplosionEffectProvider.DoEnableEffect`, `KillExplosionEffectProvider.DoDisableEffect`, `KillExplosionEffectProvider.PerformHitEffect`, `KillExplosionEffectProvider.KillExplosionDamageProvider.GetDamage`, `KillExplosionEffectProvider.KillExplosionDamageProvider.GetTeamController`, `KillExplosionEffectProvider.KillExplosionDamageProvider.GetEffectTargetType`, `KillExplosionEffectProvider.KillExplosionDamageProvider.GetTargetType`, `KillExplosionEffectProvider.KillExplosionDamageProvider.GetSplashRange`, `KillExplosionEffectProvider.KillExplosionDamageProvider.CalculateDamagePosition`, `KillExplosionEffectProvider.KillExplosionDamageProvider.DispatchHitDamageEvent`, `SkillManager.AddHitEffect`, `FightActor.ReduceLife`, `FightActor.IsAlive`, `DeadExplosiveTechnologyData.GetRange`, `DeadExplosiveTech.GetDamageMultiplier`, `DeadExplosiveController.PerformDeadEffect`, `DeadExplosiveDamageProvider.GetDamage`, `FightActor.lifeGauge`, `IDeadEffect.IsTechnologyEffect`, `FightMech.IsTechnologyDisabled`, `DeadEffectController.IsAvaliable`, `ExplosionSkillData.IsTechnologyEffect`
+- Fire, dead acid, and high-HP targeting: `FireIntensifyTechnologyData.GetRange`, `FireIntensifyEffectProvider.AddEffect`, `IHitEffectPerformer.PerformHitEffect`, `GroundFireController.GetFireMech`, `RangeItemSystem.AddItem`, `MechDataModifer.AddData`, `FightSkill.ExitFight`, `DeadEffectSystem.Init`, `DeadEffectSystem.Update`, `DeadAcidRangeItemController.PerformDeadEffect`, `DeadAcidRangeItemTech.GetRangeItemRange`, `DeadAcidRangeItemTech.GetRoundDuration`, `DeadAcidRangeItemTechnologyData.PreProcess`, `DeadEffectProvider.DisableEffect`, `DeadEffectProvider.EnableEffect`, `SearchTargetModifyTech.GetSearchTargetType`, `SkillSearchTargetProvider.DoActive`, `FightSkill.ChangeSearchTargetType`, `SearchTargetController.Change`, `LifePriorityTargetSelector.Select`, `FightTransform.Distance2D`, `MainSkillSearchTargetController.PrepareSearch`, `SkillSearchTargetController.PerformNormalSkillSearch`
 
-## 未确立
+## Unresolved
 
-- 连锁击杀最后敌方单位后冷却态挂在待拆塔上的细微差异、Raiden 携连锁在正下方 Crawler 群上的索敌偏差、跳向非宿主护盾内目标的连锁拒绝边界，以及击杀爆炸吃倒塔 Buff/恢复/链式/死后滞空火箭与爆炸致死排在酸液之后的分支均尚未完全实机钉扎。
+- Subtle cooldown-state differences on remaining enemy towers after a chain kills the last enemy unit, Raiden chain targeting drift over Crawler swarms directly underneath, chain rejection boundary when bouncing into non-host shielded targets, and kill-explosion branches involving tower-down buffs, recovery, chained detonations, post-death in-flight rockets, and explosion kills ordered after acid have not yet been fully pinned against live captures.

@@ -77,7 +77,7 @@ class StandaloneFeaturesTest(unittest.TestCase):
             (kroot / "terminology").mkdir(parents=True)
             (kroot / "GAME_VERSION").write_text("1.0.0.1\n", encoding="utf-8")
             (kroot / "rules" / "sample.md").write_text(
-                "# 示例规则\n\n## 锚点\n\n- 行为：`Foo.Bar`\n",
+                "# Sample Rule\n\n## Anchors\n\n- Behavior: `Foo.Bar`\n",
                 encoding="utf-8",
             )
             droot = base / "data"

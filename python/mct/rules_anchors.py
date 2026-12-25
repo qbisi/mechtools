@@ -3,7 +3,7 @@
     mct rules anchors                 every anchor resolves in this version's dump
     mct rules anchors --since OLD     which claims a move from OLD may have changed
 
-A rules document ends in `## 锚点` (optionally followed by `## 未确立`), where
+A rules document ends in `## Anchors` (optionally followed by `## Unresolved`), where
 each bullet lists the build members a rule rests on as ``Class.member`` in
 backticks (``Outer.Inner.member`` for a nested class): a method, a field or a
 property the class itself declares, not a class nested in it. Those symbols are
@@ -40,12 +40,12 @@ DECLARATION = re.compile(r"^\t(?:public|private|protected|internal)\b")
 
 
 def read_items(path):
-    """(claim, [(class, member)]) for every anchor bullet in `## 锚点`."""
+    """(claim, [(class, member)]) for every anchor bullet in `## Anchors`."""
     lines = path.read_text(encoding="utf-8").splitlines()
     items, active = [], False
     for line in lines:
         if line.startswith("## "):
-            active = line[3:].strip() == "锚点"
+            active = line[3:].strip() == "Anchors"
             continue
         if not active:
             continue

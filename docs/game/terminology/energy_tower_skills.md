@@ -3,7 +3,7 @@
 The skills an energy tower offers.
 
 <!-- names: energy_tower_skills -->
-| ID | English | 中文 | Document name |
+| ID | English | Chinese | Document name |
 | ---: | --- | --- | --- |
 | 1 | Rapid Resupply | 快速补给 | `rapid_resupply` |
 | 3 | Mass Recruitment | 批量征召 | `mass_recruitment` |

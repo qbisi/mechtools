@@ -3,7 +3,7 @@
 The units a standard match can buy, by the ID the game gives their type.
 
 <!-- names: units -->
-| ID | English | 中文 | Document name |
+| ID | English | Chinese | Document name |
 | ---: | --- | --- | --- |
 | 1 | Fortress | 堡垒 | `fortress` |
 | 2 | Marksman | 长弓 | `marksman` |

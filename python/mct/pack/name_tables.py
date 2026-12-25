@@ -96,7 +96,7 @@ def table(kind, localized, named):
         return [cell(en), cell(zh_name)]
 
     if kind == "technologies":
-        lines = [line(["Unit", "ID", "English", "中文", "Document name"]),
+        lines = [line(["Unit", "ID", "English", "Chinese", "Document name"]),
                  line(["---", "---:", "---", "---", "---"])]
         ordered = sorted(rows, key=lambda row: (named["technologies"].get(row, ("", ""))[1] or "", row))
         for row in ordered:
@@ -104,9 +104,9 @@ def table(kind, localized, named):
             lines.append(line([f"`{unit}`", str(row), *names(row), f"`{document}`"]))
         return lines
     if kind == "maps":
-        lines = [line(["ID", "English", "中文"]), line(["---:", "---", "---"])]
+        lines = [line(["ID", "English", "Chinese"]), line(["---:", "---", "---"])]
         return lines + [line([str(row), *names(row)]) for row in sorted(rows)]
-    lines = [line(["ID", "English", "中文", "Document name"]),
+    lines = [line(["ID", "English", "Chinese", "Document name"]),
              line(["---:", "---", "---", "---"])]
     for row in sorted(rows):
         document = named.get(kind, {}).get(row, ("", ""))[0]

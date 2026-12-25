@@ -3,7 +3,7 @@
 The standard 1v1 maps. A document names a map by its ID; [rules/map.md](../rules/map.md) says what each puts on the board.
 
 <!-- names: maps -->
-| ID | English | 中文 |
+| ID | English | Chinese |
 | ---: | --- | --- |
 | 1001 | Railway Town | 铁道小镇 |
 | 1011 | Forest Eye | 森林巨眼 |

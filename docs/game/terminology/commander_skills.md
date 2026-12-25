@@ -3,7 +3,7 @@
 The commander skills a card, an officer or a blueprint grants. The game's English calls them Battlefield Powers (战场技能); a document calls them commander skills, and [rules/battle_skill.md](../rules/battle_skill.md) how a fight releases them.
 
 <!-- names: commander_skills -->
-| ID | English | 中文 | Document name |
+| ID | English | Chinese | Document name |
 | ---: | --- | --- | --- |
 | 100002 | Incendiary Bomb | 燃烧弹 | `incendiary_bomb` |
 | 200001 | Electromagnetic Impact | 电磁冲击 | `electromagnetic_impact` |

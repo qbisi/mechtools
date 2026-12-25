@@ -3,7 +3,7 @@
 The officers a reinforcement card grants and the opening specialists.
 
 <!-- names: officers -->
-| ID | English | 中文 | Document name |
+| ID | English | Chinese | Document name |
 | ---: | --- | --- | --- |
 | 10002 | Supply Specialist | 补给专家 | `supply_specialist` |
 | 10003 | Super Supply Enhancement | 超级补给强化 | `super_supply_enhancement` |

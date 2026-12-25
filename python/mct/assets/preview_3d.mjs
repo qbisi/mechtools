@@ -55,7 +55,7 @@ const models = Object.entries(catalog.units).map(([kind,u]) => ({
   kind, id:u.id, air:u.domain === 'air', travel:u.move_speed,
   direct:u.attack.path.type !== 'projectile',
   name:u.localization?.en ?? (kind === 'larva' ? 'Larva' : 'Spider Mine'),
-  zh:u.localization?.zh ?? (kind === 'larva' ? '幼虫' : '蜘蛛雷'),
+  zh:u.localization?.zh ?? '',
 })).sort((a,b)=>a.id-b.id);
 const files = ['sandworm-motion','sprites','scene3d','board3d','model-sizes','models3d',
   'models/01-12','models/13-24','models/worm','models/25-2002'];
@@ -74,7 +74,7 @@ function inspect(units) {
     const a=document.createElement('a');
     a.href='#'+u.id;
     a.textContent=String(u.id).padStart(2,'0');
-    a.title=u.zh+' · '+u.name;
+    a.title=u.zh ? u.name+' · '+u.zh : u.name;
     a.setAttribute('aria-label',a.textContent+' '+a.title);
     $('index').append(a);
     return a;
@@ -93,12 +93,12 @@ function inspect(units) {
     $('name').textContent=current.name;
     $('code').textContent='TYPE '+String(current.id).padStart(4,'0');
     $('number').textContent=String(index+1).padStart(2,'0')+' / '+units.length;
-    $('domain').textContent=current.air?'空中':'地面';
+    $('domain').textContent=current.air?'Air':'Ground';
     $('prev').href=links[(index+links.length-1)%links.length].hash;
     $('next').href=links[(index+1)%links.length].hash;
     const worm=current.id===23 || current.id===1001;
     $('special').hidden=!(worm || current.id===5 || current.id===32);
-    $('special').textContent=worm?'潜行':current.id===32?'近战':'旋风';
+    $('special').textContent=worm?'Burrow':current.id===32?'Melee':'Whirlwind';
     if (mode==='special' && $('special').hidden) mode='cycle';
     const {width,depth,height}=MODEL_SIZES_3D[current.kind];
     $('dimensions').textContent=[width,depth,height].map(n=>n.toFixed(2)).join(' × ')+' m';
@@ -163,7 +163,7 @@ function inspect(units) {
     for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed',String(mode===b.dataset.mode));
     $('seek').value=t;
     $('time').textContent=t.toFixed(2)+' s';
-    $('pause').textContent=running?'暂停':'播放';
+    $('pause').textContent=running?'Pause':'Play';
     v.s=zoom*Math.min(v.w*.61,v.h*.56)/span;
     const center=(focus*cam.lift-v.h*.055/v.s)/cam.rise;
     v.x=-cam.s*center;
@@ -217,7 +217,7 @@ function inspect(units) {
   canvas.onlostpointercapture=()=>{drag=null;};
   canvas.onwheel=e=>{e.preventDefault();zoom=Math.min(3,Math.max(.35,zoom*Math.exp(-.001*e.deltaY)));draw();};
   $('fit').onclick=()=>{fit();draw();};
-  $('team').onclick=()=>{team=1-team;$('team').textContent=team?'红方':'蓝方';draw();};
+  $('team').onclick=()=>{team=1-team;$('team').textContent=team?'Red':'Blue';draw();};
   $('pause').onclick=()=>{running=!running;draw();};
   $('seek').oninput=e=>{t=Number(e.target.value);running=false;draw();};
   for (const b of document.querySelectorAll('[data-mode]')) {
@@ -244,9 +244,9 @@ function inspect(units) {
 
 mkdirSync(dirname(output), {recursive:true});
 writeFileSync(output,`<!doctype html>
-<html lang="zh-CN"><meta charset="UTF-8">
+<html lang="en"><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mechcore · 3D 模型检视</title>
+<title>Mechcore · 3D Model Inspector</title>
 <style>
 *{box-sizing:border-box} body{margin:0;background:#101a26;color:#eaf4ff;font:14px system-ui,sans-serif}
 body{display:grid;height:100dvh;grid-template-columns:296px 1fr}aside{padding:28px 24px;background:#101b28;border-right:1px solid #314456;overflow:auto}
@@ -271,24 +271,24 @@ footer button{padding:6px 14px}#seek{flex:1;min-width:80px;accent-color:#8ad6ff}
 aside .row a{padding:4px}main{flex:1}#tools{top:8px;right:8px}footer{bottom:8px;padding:8px}footer button{padding:6px}}
 </style>
 <aside>
-<small>MECHCORE　/　3D</small><h1>模型检视</h1>
+<small>MECHCORE / 3D</small><h1>Model Inspector</h1>
 <div class="row split"><span id="code"></span><span id="domain"></span></div>
-<h2 id="zh"></h2><div id="name"></div>
-<div class="dimensions">待机宽 × 深 × 高<br><span id="dimensions"></span></div>
-<p>按单位类型编号选择模型</p>
-<nav id="index" aria-label="单位编号"></nav>
-<div class="row split"><a id="prev">← 上一个</a><span id="number"></span><a id="next">下一个 →</a></div>
-<p>向右拖动旋转，向下拖动俯看，滚轮缩放。<br>动作使用示例姿态，可拖动进度逐帧查看。</p>
+<h2 id="name"></h2><div id="zh"></div>
+<div class="dimensions">Idle width × depth × height<br><span id="dimensions"></span></div>
+<p>Select a model by unit type ID</p>
+<nav id="index" aria-label="Unit IDs"></nav>
+<div class="row split"><a id="prev">← Prev</a><span id="number"></span><a id="next">Next →</a></div>
+<p>Drag horizontally to orbit, vertically to tilt, scroll to zoom.<br>Animations use sample poses; scrub the timeline to inspect frame by frame.</p>
 </aside>
 <main>
 <canvas id="stage"></canvas>
-<div id="tools" class="row"><button id="team" title="切换阵营">蓝方</button><button id="fit">重置镜头</button></div>
-<p id="error" hidden>此预览需要 WebGL 2</p>
+<div id="tools" class="row"><button id="team" title="Toggle team">Blue</button><button id="fit">Reset camera</button></div>
+<p id="error" hidden>This preview requires WebGL 2</p>
 <footer>
-<div class="row"><button data-mode="cycle">循环</button><button data-mode="idle">待机</button>
-<button data-mode="walk">移动</button><button data-mode="attack">攻击</button>
-<button data-mode="special" id="special"></button><button id="pause">暂停</button></div>
-<div class="row"><input id="seek" aria-label="动作进度" type="range" min="0" max="6" step=".001"><output id="time"></output></div>
+<div class="row"><button data-mode="cycle">Cycle</button><button data-mode="idle">Idle</button>
+<button data-mode="walk">Walk</button><button data-mode="attack">Attack</button>
+<button data-mode="special" id="special"></button><button id="pause">Pause</button></div>
+<div class="row"><input id="seek" aria-label="Animation progress" type="range" min="0" max="6" step=".001"><output id="time"></output></div>
 </footer>
 </main>
 <script>

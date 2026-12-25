@@ -1,18 +1,18 @@
-# 双方信息可见性（Visibility）
+# Visibility
 
-本规则区分游戏对双方的两层可见性：**客户端数据层**与**玩家界面层**。
+This rule distinguishes two layers of mutual information visibility in the game: the **client data layer** and the **player UI layer**.
 
-## 客户端数据层
+## Client Data Layer
 
-除当前部署回合中对手尚未提交的进行中操作外，双方所有已提交状态与历史盘面在客户端数据层双向完全透明。任一玩家本地录制的回放均完整携带双方每回合快照（含对手补给、商店已解锁列表 `shop.unlockedUnits`、军官与科技）。因此信息遮蔽纯粹是 UI 呈现层职责，而非网络同步裁剪。
+Aside from an opponent's uncommitted in-progress actions during the current deployment phase, all committed state and historical board states for both sides are completely transparent bidirectionally at the client data layer. A replay recorded locally by either player carries complete per-round snapshots for both sides (including the opponent's supply, unlocked shop list `shop.unlockedUnits`, officers, and technologies). Information hiding is therefore purely a UI presentation responsibility rather than network-sync culling.
 
-## 玩家界面层
+## Player UI Layer
 
-- **部署战争迷雾（`FogOfWarController`）**：提交部署前，对手半场被迷雾覆盖，仅可见上一回合留存盘面（或第 0 回合开局部队）；提交部署触发 `FogOfWarController.OnTeamFinishDeploy` 后迷雾散去，实时显示对手全部叠加操作后的盘面。
-- **单位检视与公开面板**：点击场上敌方单位可查看其完整配置（等级、佩戴装备、全部已解锁单位科技）；增援发牌与选牌、双方军官、指挥官技能面板、库存装备、研究中心蓝图与能量塔技能状态均公开可见。
-- **对玩家隐藏的信息**：三颗随机种子（对局种子与双方各自种子）、对手商店已解锁但未部署的单位列表（`shop.unlockedUnits`）及未上场单位的科技配置；此外 UI 始终将己方半场置于屏幕下方（负 `y`），单看棋盘不易直接辨认红蓝席位。
-- **决策序列与盘面观测的差异**：回放/对局文档保存有序行动序列，而玩家只能通过回合前后盘面差分推断，多种不同顺序的行动可收敛到同一盘面（例如先升后装 vs 先装后升、买研后卖、多次移动 vs 一次落位）。
+- **Deployment fog of war (`FogOfWarController`)**: Before submitting deployment, the opponent's half is covered by fog, showing only the surviving board from the previous round (or Round 0 starting squads); submitting deployment triggers `FogOfWarController.OnTeamFinishDeploy`, lifting the fog and displaying the opponent's live board with all stacked actions applied.
+- **Unit inspection & public panels**: Clicking an enemy unit on the board reveals its full loadout (level, equipped items, all unlocked unit technologies); reinforcement offerings and picks, both players' officers, commander-skill panels, inventory items, Research Center blueprints, and tower skill states are all publicly visible.
+- **Information hidden from players**: The three RNG seeds (match seed and both players' seeds), the opponent's shop-unlocked but undeployed unit list (`shop.unlockedUnits`), and technology loadouts of units not on the board; in addition, the UI always renders the local player's half at the bottom of the screen (negative `y`), making Red/Blue seat identity not immediately obvious from the board alone.
+- **Action sequence vs. board observation**: Replays and match documents store ordered action sequences, whereas players can only infer actions from before/after board diffs, where multiple distinct action orders can converge to the same board state (e.g., upgrade-then-equip vs. equip-then-upgrade, buy-research-sell, or multiple moves vs. a single placement).
 
-## 锚点
+## Anchors
 
-- 部署迷雾显隐时机：`FogOfWarController.Hide`、`FogOfWarController.OnTeamFinishDeploy`
+- Deployment fog show/hide timing: `FogOfWarController.Hide`, `FogOfWarController.OnTeamFinishDeploy`

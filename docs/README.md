@@ -1,22 +1,22 @@
-# `docs/` — 文档总览
+# `docs/` — Documentation Index
 
-本仓库的文档按**演化周期与职责**分为两层：
+Documentation in this repository is split into two layers by lifecycle and purpose:
 
-| 目录 | 演化周期 | 内容 |
+| Directory | Cadence | Contents |
 | --- | --- | --- |
-| [`tooling/`](tooling/) | 慢变（随 `tools-v*`） | `mct` 原生命令契约（[`cli.md`](tooling/cli.md)）、实机会话生命周期（[`session.md`](tooling/session.md)）与进程内 Adapter 协议（[`adapter.md`](tooling/adapter.md)） |
-| [`game/`](game/README.md) | 快变（随 `game-v*`） | 随商业游戏版本演进的私有机制规则手册（[`game/rules/`](game/rules/)）、版本指针（[`game/GAME_VERSION`](game/GAME_VERSION)）与中英文术语/自动生成名称表（[`game/terminology/`](game/terminology/README.md)） |
+| [`tooling/`](tooling/) | Slow-moving (`tools-v*`) | `mct` native CLI contract ([`cli.md`](tooling/cli.md)), live-game session acquisition ([`session.md`](tooling/session.md)), and in-process Adapter protocol ([`adapter.md`](tooling/adapter.md)) |
+| [`game/`](game/README.md) | Fast-moving (`game-v*`) | Private game-version mechanics manuals ([`game/rules/`](game/rules/)), version pointer ([`game/GAME_VERSION`](game/GAME_VERSION)), and bilingual glossary / generated entity name tables ([`game/terminology/`](game/terminology/README.md)) |
 
-## 检索与自检命令
+## Query & Self-Check Commands
 
-- 查询与校验游戏机制规则：`mct rules status` / `list` / `show <topic>` / `grep <pattern>` / `path [topic]` / `anchors`
-- 同步或校验自动生成实体名称表：`mct pack terminology --check`
-- 校验文档与 Skill 中的相对链接及标题锚点：`mct check docs` / `mct check skills`
+- Query and validate game mechanics rules: `mct rules status` / `list` / `show <topic>` / `grep <pattern>` / `path [topic]` / `anchors`
+- Sync or verify generated entity name tables: `mct pack terminology --check`
+- Validate relative links and heading anchors across docs and skills: `mct check docs` / `mct check skills`
 
-## 跨仓库文档位置
+## Cross-Repository Documentation
 
-为保持公开仓库零反向依赖，以下文档不在本仓库内：
+To keep public repositories free of reverse dependencies, the following live outside `mechtools`:
 
-- **中性引擎、文档格式与 MCFR 规范**：位于 `mechcore` 仓库的 `docs/spec/`（如 `docs/spec/document/layout.md`、`docs/spec/document/action.md`、`docs/spec/mcfr/mcfr.md`、`docs/spec/simulation/architecture.md`）。
-- **版本化数值目录与实机回归 fixture**：位于 `mechpacks` 仓库的 `packs/mechabellum/data/` 与 `tests/`。
-- **Agent 插件常驻铁律与 Skill**：位于仓库根目录的 [`rules/AGENTS.md`](../rules/AGENTS.md) 与 [`skills/`](../skills/)（保留在根目录以保持本仓库为合法 Antigravity 原生 Plugin）。
+- **Engine-neutral specs, document schemas, and MCFR format**: `mechcore/docs/spec/` (such as `docs/spec/document/layout.md`, `docs/spec/document/action.md`, `docs/spec/mcfr/mcfr.md`, and `docs/spec/simulation/architecture.md`).
+- **Versioned data catalogs and live-game regression fixtures**: `mechpacks/packs/mechabellum/data/` and `mechpacks/tests/`.
+- **Agent plugin invariants and skills**: repository root [`rules/AGENTS.md`](../rules/AGENTS.md) and [`skills/`](../skills/) (kept at root so the repository remains a valid Antigravity native plugin).

@@ -1,42 +1,42 @@
-# 单位经验（Unit Experience）
+# Unit Experience
 
-本规则说明单位各等级的满经验阈值、强化训练（Intensive Training）的填满语义，以及战斗内击杀产经验与军官/科技经验倍率的结算规则。各单位每级经验表位于 `mechpacks/packs/mechabellum/data/units.json`（`units.*.experience`）。
+This rule describes per-level max-experience thresholds, the fill semantics of Intensive Training, and combat kill-experience generation together with officer and technology experience multipliers. Per-unit per-level experience tables live in `mechpacks/packs/mechabellum/data/units.json` (`units.*.experience`).
 
-## 满槽阈值与经验表公式
+## Max-Exp Thresholds & Experience Table Formula
 
-- **阈值读取**：`MechExpData.PreProcess` 将 `upgradeLv2..upgradeLv9` 组装为 `[0, upgradeLv2, …, upgradeLv9]`（按 `CardLevel` 索引，`Level1 = 0`）。所有读写方查询“当前等级 + 1”对应项，且 `MechExpData.GetData` 对越界索引钳制在末项，因此 **9 级与 8 级共享同一满槽阈值**（除非编队 `DataSet` 写入了 `UpgradeExp` 覆盖）。
-- **满槽状态**：`MechTeam` 独立维护 `hasEnterMaxExp`（由 `IsExpMax` 返回），供三处读取：`ExpSystem.IsValidOwner`（满槽单位不再分摊战斗经验）、`CS_AddExp.CheckAvaliable`（强化训练拒绝满槽单位）以及升级判定。付费升级会将新等级经验重置为 0（见 `mechcore/docs/spec/document/action.md` `upgrade_unit`）。
-- **经验表拟合规律**：除 Vulcan 外，所有标准单位满足 `upgrade_exp(unit, n) = round_half_up(base × F(n))`（`F(1..8) = 1, 2.25321, 3.5618, 4.49028, 5.21046, 5.79888, 6.29639, 6.72735`）；Vulcan 2–8 级以 `1.1 × base` 为基数。实际运行时一律直接查表。
-- **强化训练（Intensive Training，`1100001`）**：部署期免费技能，将目标编队当前经验直接置为本级满槽值（不改变等级，拒绝 9 级或已满槽目标）。
+- **Threshold lookup**: `MechExpData.PreProcess` assembles `upgradeLv2..upgradeLv9` into `[0, upgradeLv2, …, upgradeLv9]` (indexed by `CardLevel`, `Level1 = 0`). All readers and writers query "current level + 1", and `MechExpData.GetData` clamps out-of-bounds indices to the last entry, so **level 9 shares the same max-exp threshold as level 8** (unless squad `DataSet` writes an `UpgradeExp` override).
+- **Max-exp flag**: `MechTeam` independently maintains `hasEnterMaxExp` (returned by `IsExpMax`), read in three places: `ExpSystem.IsValidOwner` (max-exp units no longer share combat experience), `CS_AddExp.CheckAvaliable` (Intensive Training rejects max-exp units), and upgrade eligibility checks. Paid upgrades reset the new level's experience to 0 (see `mechcore/docs/spec/document/action.md` `upgrade_unit`).
+- **Fitted table law**: Except for Vulcan, all standard units satisfy `upgrade_exp(unit, n) = round_half_up(base × F(n))` (`F(1..8) = 1, 2.25321, 3.5618, 4.49028, 5.21046, 5.79888, 6.29639, 6.72735`); Vulcan levels 2–8 use `1.1 × base` as the base. Runtime always looks up the table directly.
+- **Intensive Training (`1100001`)**: Free deployment-phase skill that sets the target squad's current experience directly to its current level's max-exp threshold (does not change level; rejects level 9 or already max-exp targets).
 
-## 战斗内击杀产经验
+## In-Combat Kill Experience
 
-每支编队开战时经验初始化为哨兵值 `-1.0`（首次获得经验时从 `0` 起算）。单位阵亡按等级提供 `loot_exp`，能量塔提供 `100`，建筑提供其配置 `exp`。每次击杀的经验**发两份**：
+At fight start, each squad's experience initializes to sentinel `-1.0` (counting from `0` upon first gain). Dying units grant level-indexed `loot_exp`, Energy Towers grant `100`, and constructions grant their configured `exp`. Each kill's experience is **awarded in two shares**:
 
-1. **击杀者整份**：若击杀者为存活、非召唤、未被敌方控制且未满槽的单位，其编队获得整份经验；若非单位击杀（如炮台、导弹），该份并入下方共享池。
-2. **等额共享池均分**：向所有满足“可获经验”条件且满足以下任一条件的编队每人分一份（同编队多成员只占一份，击杀者编队可同时领整份与一份共享）：
-   - 战斗中曾对该目标造成 **至少 1 点实际伤害**（0 伤命中不计，如燃烧弹弹壳或首击倍率截断为 0 的 Steel Ball 光束）；
-   - 击杀方在距目标 65 m（边到心）内有成员（先经阵营单位四叉树 65 m 方形粗筛再做圆判定——因四叉树按整节点返回，单位超过 20 台时 65 m 内成员也可能漏检；节点内尚未移出的阵亡成员同样可触发其编队入池）。
-   - 若为非单位击杀且无人满足共享条件，则分给击杀方全部可获经验的编队；召唤物不占名额也不分经验。
-3. **无归属、友军误伤与自爆**：
-   - 空投砸落伤害无归属，无论哪方释放，其击杀（含空投自身被砸死）均归被杀者的**敌方**；
-   - 同阵营友军误伤（如友方爆炸击杀）将共享池分给被杀者的敌方 65 m 内编队及曾命中它的编队；
-   - `SuicideEffect` 自杀不产出任何经验。
+1. **Killer's full share**: If the killer is an alive, non-summoned, non-enemy-controlled unit that is not at max exp, its squad receives the full share; for non-unit kills (such as turrets or missiles), this share merges into the shared pool below.
+2. **Equal split of the shared pool**: Split equally among all squads that are eligible to gain experience and satisfy either condition (multiple members of the same squad count as one slot; the killer's squad can receive both the full share and one shared slot):
+   - Dealt **at least 1 actual damage** to the target during combat (0-damage hits do not count, e.g., incendiary bomb shells or Steel Ball beams whose first-hit multiplier truncates to 0);
+   - Has a member of the killing side within 65 m (edge-to-center) of the target (first coarse-filtered by a 65 m square query on the team unit quadtree, then circle-tested—because the quadtree returns whole nodes, members within 65 m can still be missed when a team exceeds 20 units; dead members not yet removed from the node can also qualify their squad).
+   - For non-unit kills where no squad meets the shared conditions, the pool splits across all exp-eligible squads of the killing side; summons neither occupy slots nor receive experience.
+3. **Unowned kills, friendly fire & self-destruct**:
+   - Airdrop landing damage is unowned; regardless of who cast it, its kills (including the airdropped unit itself being crushed) are credited to the victim's **enemy**;
+   - Same-team friendly fire (e.g., allied explosion kills) awards the shared pool to enemy squads within 65 m of the victim and squads that previously damaged it;
+   - `SuicideEffect` self-destruct yields no experience.
 
-## 军官与科技的经验倍率
+## Officer and Technology Experience Multipliers
 
-- **军官倍率**：写入单位卡牌 `UnitDataChangeFloatRate.ExpChangeRate`（正向累加、负向连乘），作用于该编队的整份与共享经验，不改变满槽阈值。
-- **科技倍率**：写入单位自身 `MechDataChangeFloatRate.ExpChangeRate`（科技被禁用时不生效）；击杀整份取击杀者倍率，共享池取编队首台单位倍率。
-- **组合与封顶**：单次增益按 `amount × (1 + card_add + unit_add) × card_reduce × unit_reduce` 计算，由 `FPoint.Min` 封顶至满槽值（距满槽不足 43 raw 时直接拉满；满槽编队仍占附近名额但不实际入账）。战斗结束时 `MechTeam.PruneExp` 将小数经验截断为整数带入下一回合。
+- **Officer multiplier**: Written to the unit card's `UnitDataChangeFloatRate.ExpChangeRate` (additive for positive, multiplicative for negative); applies to both the squad's full and shared experience without changing the max-exp threshold.
+- **Technology multiplier**: Written to the unit's own `MechDataChangeFloatRate.ExpChangeRate` (inactive when technology is disabled); the killer's full share reads the killer's multiplier, while the shared pool reads the squad's first unit's multiplier.
+- **Composition & clamping**: Each gain computes `amount × (1 + card_add + unit_add) × card_reduce × unit_reduce`, clamped by `FPoint.Min` to the max-exp threshold (snapped to full when within 43 raw of max; max-exp squads still occupy proximity slots without actually receiving exp). At fight end, `MechTeam.PruneExp` truncates fractional experience to an integer for the next round.
 
-## 锚点
+## Anchors
 
-- 满槽表与状态标志：`MechExpData.PreProcess`、`MechExpData.GetUpgradeExp`、`MechExpData.upgradeLv2`、`UnitSystem.ChangeLevel`、`UnitUtility.GetUpgradeExp`、`CardData.GetUpgradeExp`、`CardElement.GetNextLevelExp`、`MechTeam.hasEnterMaxExp`、`MechTeam.IsExpMax`、`CardElement.IsExpMax`、`ExpSystem.IsValidOwner`、`CS_AddExp.CheckAvaliable`
-- 击杀经验分配与四叉树范围：`ExpSystem.OnActorHitted`、`ExpSystem.DoCalculateExp`、`ExpSystem.AddAttackData`、`ExpSystem.AddRangeUnit`、`Config.assistKillExpRate`、`Config.assistExpRange`、`RectRange.Overlaps`、`FightTeam.CreateQuadtree`、`GroupManager.GetOpponentGroups`、`SupportUnitCreator.PerformAirDropDamage`、`FightCalculator.CalculateHitActorDamage`、`FightCalculator.PerformHitTargetEffect`、`DamagePerformer.PerformHitTargetEffect`、`SuicideEffect.Perform`
-- 经验产出、倍率组合与战后截断：`MechExpData.lootExpLv1`、`FightMech.GetProvideExp`、`FightCrystal.GetProvideExp`、`towerDefaultDatas.exp`、`MechTeam.AddExp`、`MechTeam.ChangeExpRate`、`MechTeam.PruneExp`、`MechTeam.MechTeam`、`MechTeam.meches`、`CardElement.RefreshExpRate`、`UnitDataChangeFloatRate.ExpChangeRate`、`MechDataChangeFloatRate.ExpChangeRate`、`TechnologyData.GetExpChangeRate`、`FightMech.GetDataFloatAddRate`、`FightMech.GetDataFloatReduceRate`、`OfficerData.get_ExpChangeRate`、`OfficerData.GetExpChangeRate`、`MechDataModifer.TryAddCommonData`、`BattleSystem.OnFightOver`、`FPoint.Min`
+- Max-exp table & status flags: `MechExpData.PreProcess`, `MechExpData.GetUpgradeExp`, `MechExpData.upgradeLv2`, `UnitSystem.ChangeLevel`, `UnitUtility.GetUpgradeExp`, `CardData.GetUpgradeExp`, `CardElement.GetNextLevelExp`, `MechTeam.hasEnterMaxExp`, `MechTeam.IsExpMax`, `CardElement.IsExpMax`, `ExpSystem.IsValidOwner`, `CS_AddExp.CheckAvaliable`
+- Kill-exp distribution & quadtree range: `ExpSystem.OnActorHitted`, `ExpSystem.DoCalculateExp`, `ExpSystem.AddAttackData`, `ExpSystem.AddRangeUnit`, `Config.assistKillExpRate`, `Config.assistExpRange`, `RectRange.Overlaps`, `FightTeam.CreateQuadtree`, `GroupManager.GetOpponentGroups`, `SupportUnitCreator.PerformAirDropDamage`, `FightCalculator.CalculateHitActorDamage`, `FightCalculator.PerformHitTargetEffect`, `DamagePerformer.PerformHitTargetEffect`, `SuicideEffect.Perform`
+- Exp yield, multiplier composition & post-fight truncation: `MechExpData.lootExpLv1`, `FightMech.GetProvideExp`, `FightCrystal.GetProvideExp`, `towerDefaultDatas.exp`, `MechTeam.AddExp`, `MechTeam.ChangeExpRate`, `MechTeam.PruneExp`, `MechTeam.MechTeam`, `MechTeam.meches`, `CardElement.RefreshExpRate`, `UnitDataChangeFloatRate.ExpChangeRate`, `MechDataChangeFloatRate.ExpChangeRate`, `TechnologyData.GetExpChangeRate`, `FightMech.GetDataFloatAddRate`, `FightMech.GetDataFloatReduceRate`, `OfficerData.get_ExpChangeRate`, `OfficerData.GetExpChangeRate`, `MechDataModifer.TryAddCommonData`, `BattleSystem.OnFightOver`, `FPoint.Min`
 
-## 未确立
+## Unresolved
 
-- 伤害被个人能量护盾完全吸收（扣血为 0）时是否被 `ExpSystem.OnActorHitted` 忽略尚未有实机样本区分。
-- 强化训练对 5–8 级及满级/满槽拒绝的实机夹具，以及战后满槽经验转等级的具体触发点尚未闭环。
-- `UpgradeExp` 覆盖写入源，以及多条/负向经验倍率在同一卡牌上的组合尚无实机样本。
+- Whether damage completely absorbed by a personal energy shield (0 HP loss) is ignored by `ExpSystem.OnActorHitted` is not yet distinguished by live-game samples.
+- Live-game fixtures for Intensive Training on levels 5–8 and max-level/max-exp rejection, as well as the exact post-fight trigger point converting max-exp to level-up eligibility, are not yet closed.
+- Write sources for `UpgradeExp` overrides and combinations of multiple/negative experience multipliers on the same card lack live-game samples.

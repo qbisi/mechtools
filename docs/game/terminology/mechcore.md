@@ -5,7 +5,7 @@ term here is ours.
 
 ## Documents
 
-| English | 中文 | Meaning |
+| English | Chinese | Meaning |
 | --- | --- | --- |
 | layout | 布局 | the board a fight starts from: each side's units, skills and placements |
 | fight document | 战斗文档 | a layout with the result a fight reached, as a pinned fixture holds it |
@@ -13,7 +13,7 @@ term here is ours.
 
 ## Recording
 
-| English | 中文 | Meaning |
+| English | Chinese | Meaning |
 | --- | --- | --- |
 | recording | 录制 | an MCFR file: what one fight did, tick by tick |
 | replay | 回放 | the game's own record of a match |
@@ -26,7 +26,7 @@ term here is ours.
 
 ## Research
 
-| English | 中文 | Meaning |
+| English | Chinese | Meaning |
 | --- | --- | --- |
 | divergence | 分歧 | where two recordings of one fight first differ |
 | witness | 见证 | the recorded fields or events that would show a mechanism wrong |

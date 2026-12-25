@@ -3,7 +3,7 @@
 The technologies each unit can research, grouped by unit.
 
 <!-- names: technologies -->
-| Unit | ID | English | 中文 | Document name |
+| Unit | ID | English | Chinese | Document name |
 | --- | ---: | --- | --- | --- |
 | `abyss` | 2329 | Wreckage Recycling | 残骸利用 | `wreckage_recycling` |
 | `abyss` | 4329 | Vertical Sweep | 纵扫 | `vertical_sweep` |

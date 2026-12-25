@@ -1,26 +1,26 @@
-# 部署机动性（Deployment Mobility）
+# Deployment Mobility
 
-本规则定义部署阶段哪些编队允许执行 `move_unit`（`mechcore/docs/spec/document/action.md`），以及何种机制会解除留存编队的移动限制。
+This rule defines which squads are allowed to execute `move_unit` during the deployment phase (`mechcore/docs/spec/document/action.md`), and which mechanisms lift the movement lock on retained squads.
 
-## 规则
+## Rules
 
-- 编队仅在**到达当回合**可自由移动（包括商店购买、增援卡发放、开局部队与回合初军官发放）；进入后续回合后即锁定在原位，除非被以下三类机制之一解锁：
+- A squad can move freely only on the **round it arrives** (including shop purchases, reinforcement-card grants, opening squads, and start-of-round officer grants); in subsequent rounds it is locked in place unless unlocked by one of three mechanisms:
 
-| 来源 | ID | 解锁范围 |
+| Source | ID | Unlock Scope |
 | --- | --- | --- |
-| Deployment Module | 装备 `13040001` | 佩戴该装备的编队（每回合） |
-| Jump Drive | 科技 `1606` Wasp / `1611` Overlord / `1616` Phoenix | 对应单位类型的全部编队（每回合） |
-| Redeploy | 指挥官技能 `1000001` | 被指定的单个编队（仅本回合剩余部署期；槽位记为 `used`） |
+| Deployment Module | Equipment `13040001` | The squad carrying this equipment (every round) |
+| Jump Drive | Technology `1606` Wasp / `1611` Overlord / `1616` Phoenix | All squads of the corresponding unit type (every round) |
+| Redeploy | Commander skill `1000001` | The targeted single squad (remaining deployment phase of this round only; slot marked `used`) |
 
-- `TerritoryManager.CanMoveUnits` 对每支编队只做一次判断：`CardElement.CanMovable()`，即 `mobilityState != Limit`（`MobilityState` 取值为 `Once`、`Limit`、`Free`）。
-- 施放 Redeploy 时 `ChangeMobilityState` 向目标写入 `Once` 并保存旧状态，撤销时经 `UndoChangeMobilityState` 恢复。
-- 回合初由军官发放的编队在回放快照中的 `roundCount` 可能已读作 `1`，需以“不小于上一回合结束时的单位分配器编号”识别其为本回合到达。
+- `TerritoryManager.CanMoveUnits` performs a single check per squad: `CardElement.CanMovable()`, i.e., `mobilityState != Limit` (`MobilityState` values are `Once`, `Limit`, `Free`).
+- Casting Redeploy calls `ChangeMobilityState` to write `Once` onto the target while saving its previous state; undoing restores it via `UndoChangeMobilityState`.
+- Squads granted by officers at round start may already read `roundCount` as `1` in replay snapshots and must be identified as arriving this round by having a unit allocator ID no smaller than the allocator value at the end of the previous round.
 
-## 锚点
+## Anchors
 
-- 移动许可判定与 Redeploy 状态切换：`TerritoryManager.CanMoveUnits`、`CardElement.CanMovable`、`PAP_ReleaseCommanderSkill.ChangeMobilityState`、`PAP_ReleaseCommanderSkill.UndoChangeMobilityState`
+- Movement permission check and Redeploy state transition: `TerritoryManager.CanMoveUnits`, `CardElement.CanMovable`, `PAP_ReleaseCommanderSkill.ChangeMobilityState`, `PAP_ReleaseCommanderSkill.UndoChangeMobilityState`
 
-## 未确立
+## Unresolved
 
-- 回合初写入 `Limit` 与装备/科技写入 `Free` 的调用点在构建中已内联（无 `CardElement.SetMobilityState` 显式调用点），未逐一追查反编译指令。
-- 回放语料不含被游戏拒绝的非法移动，因此无法仅靠语料排除游戏存在更严格隐藏条件的可能。
+- Call sites that write `Limit` at round start and `Free` from equipment/technologies are inlined in the build (no explicit `CardElement.SetMobilityState` call sites), and their decompiled instructions have not been individually traced.
+- The replay corpus contains no illegal moves rejected by the game, so corpus evidence alone cannot rule out stricter hidden conditions.

@@ -1,42 +1,42 @@
-# 增援卡牌（Reinforcement Cards）
+# Reinforcement Cards
 
-自第 2 回合起，对局每回合向双方发出相同的四张增援卡，双方各选一张（或放弃）。本规则说明五类卡牌的归属、定价与入池过滤；发牌随机逻辑见 [reinforcements.md](reinforcements.md)，配置表位于 `mechpacks/packs/mechabellum/data/`。
+Starting from round 2, each round deals the same four reinforcement cards to both players, and each player selects one (or gives up). This rule covers the categories, pricing, and pool filtering of all five card types; dealing RNG is covered in [reinforcements.md](reinforcements.md), and config tables live under `mechpacks/packs/mechabellum/data/`.
 
-## 五类卡牌
+## Five Card Types
 
-| 类型 | 选取后的状态变更 | 目录位置 |
+| Type | State Change on Selection | Catalog Location |
 | --- | --- | --- |
-| 指挥官技能 | 技能加入 `battle_skills` 面板 | `commander_skills.*.card` |
-| 装备 | 装备加入库存 `equipments` | `equipments.*.card` |
-| 军官 | 军官加入 `officers` | `officers.*.card` |
-| 单位增援 | 发放指定单位小队到棋盘 | `unit_reinforcements` |
-| 开局队伍（Advance team） | 第 0 回合开局选择（初始部队或专家军官） | `advance_teams` 与 `officers.*.opening_reactor_core` |
+| Commander Skill | Added to the `battle_skills` panel | `commander_skills.*.card` |
+| Equipment | Added to the `equipments` inventory | `equipments.*.card` |
+| Officer | Added to `officers` | `officers.*.card` |
+| Unit Reinforcement | Grants specified unit squads onto the board | `unit_reinforcements` |
+| Advance Team | Round 0 opening choice (starting squads or specialist officer) | `advance_teams` and `officers.*.opening_reactor_core` |
 
-前三种卡牌的卡 ID 即所授予对象的 ID（无二次映射）。单位卡的 ID 仅标识卡牌本身，其配置行指定单位类型、小队数量、到达等级与生效回合（且每张卡只发一种单位）。
+For the first three types, the card ID is the granted object's ID directly (no secondary mapping). A unit card's ID identifies only the card itself; its config row specifies the unit type, squad count, arrival level, and active round (each card grants only one unit type).
 
-## 开局选择与定价
+## Opening Choice and Pricing
 
-- **开局（第 0 回合）**：`BattleInfo.EnableAdvanceTeam` 启用时（标准排位启用，训练场不启用），每方选择一项初始部队或开局专家军官；两者均不消耗补给，而是按 `AdvanceTeamData.reactorCore` 调整初始核心血量。
-- **卡牌定价**：卡牌自带非负 `supply` 时按自带价计费，为 `-1` 时回退到其等级价格 `reinforceItemPrices`（目录 `constants.economy.reinforce_levels`）。
+- **Opening (Round 0)**: When `BattleInfo.EnableAdvanceTeam` is enabled (enabled in standard ranked, disabled in training ground), each side picks one starting squad pack or opening specialist officer; neither costs supply, and instead adjusts initial core HP by `AdvanceTeamData.reactorCore`.
+- **Card pricing**: When a card specifies a non-negative `supply`, that price is charged; when `-1`, it falls back to its tier price `reinforceItemPrices` (catalog `constants.economy.reinforce_levels`).
 
-## 不会进入卡池的卡牌
+## Cards Excluded from Reinforcement Pools
 
-两项字段共同过滤标准 1v1 增援卡池：
+Two fields jointly filter the standard 1v1 reinforcement pools:
 
-- **`limitedScene`**：非空且不含标准 1v1 场景的卡牌不入池；空列表表示不限模式（例如 Field Recovery）。
-- **`scope`**：仅对指挥官技能、装备与军官三类生效（单位卡与开局队伍使用各自独立的 `scope` 值）。以下两类不会由普通增援池发出：
-  - **蓝图授予的指挥官技能**（如 Sticky Oil Bomb、Field Recovery、Mobile Beacon、Interference Beacon），仅能通过激活对应蓝图获得；
-  - **开局专家军官**以及非标准池军官（如 Giant Hunter、Giant Slayer）；开局专家仍保留在 `officers` 目录中以便结算其经济折扣。
+- **`limitedScene`**: Cards with a non-empty list that does not contain the standard 1v1 scene are excluded; an empty list means unrestricted across modes (e.g., Field Recovery).
+- **`scope`**: Applies only to commander skills, equipment, and officers (unit cards and advance teams use their own distinct `scope` values). The following two groups are never dealt from the normal reinforcement pool:
+  - **Blueprint-granted commander skills** (such as Sticky Oil Bomb, Field Recovery, Mobile Beacon, Interference Beacon), obtainable only by activating the corresponding blueprint;
+  - **Opening specialist officers** and non-standard-pool officers (such as Giant Hunter, Giant Slayer); opening specialists remain in the `officers` catalog so their economic discounts can be resolved.
 
-## 军官的持续经济效果
+## Ongoing Economic Effects of Officers
 
-军官是唯一在入场后持续影响对局经济的卡牌（`officers.*.economy`），包括：指定单位的购买/解锁/升级折扣或全局科技研发折扣、每回合/首回合/一次性补给收入、附带发放的技能/装备/开局小队，以及每回合商店购买次数修正（`OfficerData.shopBuyCount`，如 Mining Outpost 的 `-1`，下限为 0）。
+Officers are the only cards that continue to affect match economy after entry (`officers.*.economy`), including: buy/unlock/upgrade discounts for specific units or global tech research discounts, per-round/first-round/one-time supply income, bundled skills/equipment/opening squads, and per-round shop purchase count modifiers (`OfficerData.shopBuyCount`, such as `-1` for Mining Outpost, floored at 0).
 
-## 锚点
+## Anchors
 
-- 卡牌定价、池归属与模式过滤：`ReinforceItemData.supply`、`ReinforceItemPrice.price`、`ReinforceItemData.scope`、`ItemData.limitedScene`
-- 开局开关、核心血量调整与军官购买次数修正：`AdvanceTeamData.reactorCore`、`BattleInfo.EnableAdvanceTeam`、`OfficerData.shopBuyCount`
+- Card pricing, pool membership, and mode filtering: `ReinforceItemData.supply`, `ReinforceItemPrice.price`, `ReinforceItemData.scope`, `ItemData.limitedScene`
+- Opening toggle, core HP adjustment, and officer shop purchase count modifier: `AdvanceTeamData.reactorCore`, `BattleInfo.EnableAdvanceTeam`, `OfficerData.shopBuyCount`
 
-## 未确立
+## Unresolved
 
-- 仅凭 `scope` 字段单独决定全部入池边界尚未在非标准值样本上完整覆盖（单位卡与开局队伍本身即持不同 `scope`）。
+- Whether `scope` alone determines all pool-inclusion boundaries has not been exhaustively verified on non-standard values (unit cards and advance teams inherently carry distinct `scope` values).

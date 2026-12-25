@@ -76,4 +76,4 @@ Common `mechcore query <recording>` reading notes (run `mechcore query <recordin
 1. **Locate and read the real method first.** Use the [decomp skill](../decomp/SKILL.md) to find the C# method, read its decompiled C, and verify exact execution order and fixed-point arithmetic before editing simulator code.
 2. **Capture a live witness.** Run `mct capture <layout> --to mcfr <out.mcfr> --probe <channels>` (or `--to fight`) to observe the exact tick where the mechanism fires.
 3. **Compare with the simulator.** Run `mechcore verify` / `mechcore diff` and `mct probe query` to compare game vs simulator side by side, checking every field the recording does not hash.
-4. **Pin the regression.** Save the minimal deterministic fight document under `tests/`, verify it passes `mechcore verify`, and record the rule + `## 锚点` in `docs/game/rules/`.
+4. **Pin the regression.** Save the minimal deterministic fight document under `tests/`, verify it passes `mechcore verify`, and record the rule + `## Anchors` in `docs/game/rules/`.

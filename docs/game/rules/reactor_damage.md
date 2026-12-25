@@ -1,35 +1,35 @@
-# 核心掉血结算（Reactor Damage）
+# Reactor Damage
 
-本规则覆盖标准 1v1 降核心模式（非异步、非其他计分模式）在战斗结束后对双方反应堆核心造成的伤害。各单位分等级基础分见 `catalogs/units.json`（`units.*.reactor_score` 与 `extra_reactor_scores`），三项折算倍率见 `constants.reactor_score_rates`。
+This rule covers damage dealt to both players' reactor cores after combat ends in standard 1v1 core-reduction mode (non-async, non-other scoring modes). Per-level unit base scores are in `catalogs/units.json` (`units.*.reactor_score` and `extra_reactor_scores`), and the three discount multipliers are in `constants.reactor_score_rates`.
 
-## 单单位计分
+## Per-Unit Scoring
 
-战斗结束时仍存活且位于某阵营 `activeMeches` 中的单位为当前效忠阵营计分；已阵亡单位不计分。单单位分值为其等级基础分乘以全部适用倍率后**一次性向下取整**：
+Units that are still alive at fight end and present in a team's `activeMeches` score for the team they currently serve; dead units do not score. A unit's score is its level base score multiplied by all applicable multipliers, **floored once**:
 
 ```text
-score(unit) = floor(score_at_level(unit) × Π 适用倍率)
+score(unit) = floor(score_at_level(unit) × Π applicable_multipliers)
 ```
 
-- **召唤单位（`support`）**：非本方编队部署产生的一切单位（技能召唤、战中生产线/亡语召唤、军官或科技在建局时附加的单位；原生判定为 `mechCreateType` 非默认部署类型）。
-- **复活单位（`rebirth`）**：本场战斗中曾阵亡并经复活科技拉起的单位（`rebirthCount > 0`；复活不新建实体，保留原单位）。
-- **叛变单位（`team_changed`）**：战斗结束时效忠于非初始阵营的单位，为当前控制方计分。
+- **Summoned units (`support`)**: Any unit not produced by the team's own squad deployment (skill summons, mid-fight production lines / death spawns, or units attached at match setup by officers or technologies; natively identified as `mechCreateType` not equal to the default deployment type).
+- **Rebirthed units (`rebirth`)**: Units that died during the fight and were revived by rebirth technology (`rebirthCount > 0`; rebirth does not create a new entity and preserves the original unit).
+- **Team-changed units (`team_changed`)**: Units serving a team other than their initial team at fight end; they score for their current controller.
 
-多项倍率可叠加连乘（如召唤单位同时被控制或复活），超出等级表的等级按表末行取值。
+Multiple multipliers stack multiplicatively (e.g., a summoned unit that was also mind-controlled or rebirthed). Levels beyond the level table clamp to the last row.
 
-## 阵营总分与核心扣血
+## Team Total Score and Core Deduction
 
-一方总分为其存活单位分值之和；每个总分大于 0 的阵营直接从对方核心扣除同等数值，无上下限钳制、无回合加成、不计摧毁的能量塔数量（战中拾取补给箱会先计入报告再扣除，不影响核心掉血）：
+A team's total score is the sum of its surviving units' scores; each team with a total score > 0 deducts that exact amount directly from the opposing reactor core, with no min/max clamping, no round bonus, and no contribution from destroyed energy towers (supply crates picked up mid-fight are added to the report and then subtracted back out, not affecting reactor damage):
 
-- **仅一方存活**：仅败方扣血；
-- **双方均存活**（如超时）：双方互扣对方总分；
-- **双方全灭**：均不扣血。
+- **Only one side survives**: Only the losing side loses core HP;
+- **Both sides survive** (e.g., timeout): Both sides deduct each other's total score;
+- **Mutual annihilation**: Neither side loses core HP.
 
-## 锚点
+## Anchors
 
-- 战斗结束计分与扣血链路：`BattleSystem.OnFightOver`、`FightResultController.CalculateResult`、`FightResultController.CalculateScore`、`FightOverStateController.Enter`、`TeamSystem.CalculateFightScore`、`TeamScoreCalculator.Perform`、`TeamScoreCalculator.CalculateTeamScore`、`TeamScoreCalculatorReduce.Perform`、`TeamScoreGaugeReduce.ChangeScore`、`FightTeam.activeMeches`、`FightReport.Score`、`FightReport.DestroyedCrystalCount`、`FightRecord.Bonus`、`Player.reactorCore`、`Player.reactorCoreReduceValue`、`BattleSetting.ScoreMode`、`Match.IsAsyncMode`
-- 单单位分值与三项倍率：`FightMech.GetScore`、`FightMech.mechCreateType`、`FightMech.rebirthCount`、`FightMech.AddRebirthCount`、`MechExpData.GetScore`、`MechExpData.scoreLv1`、`MechExpData.GetData`、`Config.supportUnitScoreRate`、`Config.rebirthUnitScoreRate`、`Config.teamChangedUnitScoreRate`、`RebirthTech.GetRebirthCount`、`RebirthTech.GetUnitID`、`DeadRebirthController.PerformDeadEffect`、`RebirthTask.RebirthMech`
+- Post-fight scoring and core-deduction pipeline: `BattleSystem.OnFightOver`, `FightResultController.CalculateResult`, `FightResultController.CalculateScore`, `FightOverStateController.Enter`, `TeamSystem.CalculateFightScore`, `TeamScoreCalculator.Perform`, `TeamScoreCalculator.CalculateTeamScore`, `TeamScoreCalculatorReduce.Perform`, `TeamScoreGaugeReduce.ChangeScore`, `FightTeam.activeMeches`, `FightReport.Score`, `FightReport.DestroyedCrystalCount`, `FightRecord.Bonus`, `Player.reactorCore`, `Player.reactorCoreReduceValue`, `BattleSetting.ScoreMode`, `Match.IsAsyncMode`
+- Per-unit score and three multipliers: `FightMech.GetScore`, `FightMech.mechCreateType`, `FightMech.rebirthCount`, `FightMech.AddRebirthCount`, `MechExpData.GetScore`, `MechExpData.scoreLv1`, `MechExpData.GetData`, `Config.supportUnitScoreRate`, `Config.rebirthUnitScoreRate`, `Config.teamChangedUnitScoreRate`, `RebirthTech.GetRebirthCount`, `RebirthTech.GetUnitID`, `DeadRebirthController.PerformDeadEffect`, `RebirthTask.RebirthMech`
 
-## 未确立
+## Unresolved
 
-- 召唤单位等级在文档中未单独记录（当前表中召唤单位各等级分值相同，若未来出现随等级变化的行则需补充定义）。
-- 模拟器当前以“战中产生而非编队部署”近似原生 `mechCreateType` 判定，尚无区分二者的专项样本。
+- Summoned unit levels are not separately recorded in documents (in current tables, summoned units have identical scores across levels; if a future row varies by level, this will need an explicit definition).
+- The simulator currently approximates the native `mechCreateType` check as "spawned mid-fight rather than squad-deployed", with no dedicated fixture distinguishing the two.

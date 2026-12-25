@@ -1,19 +1,19 @@
-# 指挥官技能冷却（Commander Skill Cooldowns）
+# Commander Skill Cooldowns
 
-标准 1v1 指挥官技能的两项回合制冷却存储在 `mechpacks/packs/mechabellum/data/commander_skills.json`（`commander_skills.*.cooldown`）：`initial_cooldown` 对应 `initialCoolDown`，`cooldown` 对应 `releaseInterval`。
+The two round-based cooldown fields for standard 1v1 commander skills are stored in `mechpacks/packs/mechabellum/data/commander_skills.json` (`commander_skills.*.cooldown`): `initial_cooldown` corresponds to `initialCoolDown`, and `cooldown` corresponds to `releaseInterval`.
 
-## 冷却计数规则
+## Cooldown Counting Rules
 
-- **加入面板**：技能槽加入面板时以 `initial_cooldown` 计入初始冷却（大于 0 时，自加入回合起满该回合数后才解除）。
-- **回合开始更新**：每回合开启时，上一回合消耗过的槽位重置为 `cooldown`；其余槽位冷却减 1（最低为 0）。部署类技能（如 Intensive Training、Redeploy）同样视为消耗槽位；`cooldown = 0` 的技能（如 Field Recovery、Mobile Beacon）可每回合释放。
-- **回放快照时机**：回合快照采集于本回合冷却递减之前，因此快照记录的是上一回合末的冷却值，并将上一回合消耗的槽位标记为激活态。
-- **施放校验差异**：指向单位或建筑施放时校验槽位不得处于激活或冷却态；指向区域施放时不走此槽位冷却检查。
+- **Added to panel**: When a skill slot is added to the panel, it starts with `initial_cooldown` (when greater than 0, it unlocks after that many rounds have elapsed since the round it was added).
+- **Start-of-round update**: At the start of each round, slots consumed in the previous round reset to `cooldown`; all other slots decrement by 1 (floored at 0). Deployment skills (such as Intensive Training and Redeploy) likewise consume their slot; skills with `cooldown = 0` (such as Field Recovery and Mobile Beacon) can be released every round.
+- **Replay snapshot timing**: Round snapshots are captured before the current round's cooldown decrement, so a snapshot records end-of-previous-round cooldown values and marks slots consumed in the previous round as active.
+- **Release validation difference**: Unit- and building-targeted releases check that the slot is neither active nor on cooldown; area-targeted releases bypass this slot cooldown check.
 
-## 锚点
+## Anchors
 
-- 冷却字段与初始冷却判断：`CommanderSkillData.initialCoolDown`、`CommanderSkillData.releaseInterval`、`CommanderSkillBase.IsInInitialCoolDown`
-- 施放标记与合法性校验：`CommanderSkillManager.ReleaseCommanderSkill`、`PAP_ReleaseCommanderSkill.Check`、`CommanderSkillManager.CanReleaseCommanderSkill`
+- Cooldown fields and initial-cooldown check: `CommanderSkillData.initialCoolDown`, `CommanderSkillData.releaseInterval`, `CommanderSkillBase.IsInInitialCoolDown`
+- Release flag and legality checks: `CommanderSkillManager.ReleaseCommanderSkill`, `PAP_ReleaseCommanderSkill.Check`, `CommanderSkillManager.CanReleaseCommanderSkill`
 
-## 未确立
+## Unresolved
 
-- `cooldown = -1`（如 Unit Recycle）的 getter 在构建中已内联，其精确行为未确立。
+- The getter for `cooldown = -1` (such as Unit Recycle) is inlined in the build, so its exact behavior is unresolved.
